@@ -11,7 +11,7 @@ Deux sources d'identifiants, au choix (le fichier decide) :
 Les secrets ne sont jamais affiches, ni ecrits dans un journal ou une URL ; les erreurs ne les contiennent pas.
 Le fichier doit appartenir a l'utilisateur courant et ne pas etre lisible par le groupe/les autres.
 """
-import base64, json, os, stat, urllib.error, urllib.request
+import base64, json, os, stat, sys, time, urllib.error, urllib.request
 from pathlib import Path
 
 TALES = Path(__file__).resolve().parents[2] / 'var' / 'project' / 'tales'
@@ -24,7 +24,14 @@ MAX_BYTES = 4000  # limite Cloud TTS : 5000 octets texte + prompt
 
 
 class TTSError(RuntimeError):
-    pass
+    def __init__(self, msg, quota=False, retry_after=None):
+        super().__init__(msg)
+        self.quota = quota  # 429 / quota depasse
+        self.retry_after = retry_after
+
+
+MAX_QUOTA_RETRIES = 3
+QUOTA_WAIT = 25  # s : palier gratuit = 3 requetes/min ; quota JOURNALIER (10/jour) : on n'attend pas
 
 
 def credentials_path():
@@ -98,7 +105,9 @@ def synth_api_key(text, out_wav, voice, style, model, key, timeout):
         with urllib.request.urlopen(req, timeout=timeout) as r:
             data = json.load(r)
     except urllib.error.HTTPError as e:
-        raise TTSError('Gemini TTS HTTP %d (%s)' % (e.code, e.reason)) from None
+        ra = e.headers.get('Retry-After') if e.headers else None
+        raise TTSError('Gemini TTS HTTP %d (%s)' % (e.code, e.reason), quota=(e.code == 429),
+                       retry_after=int(ra) if ra and ra.isdigit() else None) from None
     except (urllib.error.URLError, ValueError, TimeoutError) as e:
         raise TTSError('Gemini TTS indisponible (%s)' % type(e).__name__) from None
     b64 = find_audio(data)
@@ -120,11 +129,12 @@ def synth_cloud(text, voice, style, model, sa_path, timeout):
             audio_config=tts.AudioConfig(audio_encoding=tts.AudioEncoding.LINEAR16, sample_rate_hertz=24000),
             timeout=timeout)
     except Exception as e:  # le message d'erreur du SDK ne contient pas la cle privee
-        raise TTSError('Cloud TTS: %s: %s' % (type(e).__name__, str(e)[:300])) from None
+        raise TTSError('Cloud TTS: %s: %s' % (type(e).__name__, str(e)[:300]),
+                       quota=(type(e).__name__ == 'ResourceExhausted' or '429' in str(e)[:60])) from None
     return resp.audio_content
 
 
-def synthesize(text, out_wav, voice='Sadaltager', style='', model=None, creds=None, timeout=300, key=None):
+def _synthesize_once(text, out_wav, voice='Sadaltager', style='', model=None, creds=None, timeout=300, key=None):
     if key is not None:
         creds = ('api_key', key)
     kind, value = creds or load_credentials()
@@ -139,3 +149,21 @@ def synthesize(text, out_wav, voice='Sadaltager', style='', model=None, creds=No
         raise TTSError('audio inattendu (pas un WAV)')
     Path(out_wav).write_bytes(raw)
     return Path(out_wav)
+
+
+def synthesize(*args, **kw):
+    """Comme _synthesize_once, avec attente + nouvel essai sur 429 (limite par minute).
+    Le quota journalier ne s'attend pas : apres MAX_QUOTA_RETRIES essais l'erreur remonte, le message le dit."""
+    for n in range(MAX_QUOTA_RETRIES + 1):
+        try:
+            return _synthesize_once(*args, **kw)
+        except TTSError as e:
+            if not e.quota or n == MAX_QUOTA_RETRIES:
+                if e.quota:
+                    raise TTSError('%s : quota depasse apres %d essais (limite par minute ou par jour), '
+                                   'ne pas boucler' % (e, n + 1), quota=True) from None
+                raise
+            wait = e.retry_after or QUOTA_WAIT * (n + 1)
+            print('[gemini_tts] 429 quota, attente %ds puis essai %d/%d' % (wait, n + 2, MAX_QUOTA_RETRIES + 1),
+                  file=sys.stderr, flush=True)
+            time.sleep(wait)

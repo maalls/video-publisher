@@ -302,7 +302,8 @@ def stage_soustitres(c, prod):
     timed('script:montage_generic.narration', mg.narration, Path(prod), len(c['narration']['segments']))  # narration-complete.wav requis par l'alignement
     s = c.get('subtitles', {})
     run_py([str(HERE / 'align_subtitles.py'), str(prod), '--max-chars', str(s.get('max_chars', 52)),
-            '--max-line-chars', str(s.get('max_line_chars', 30))], python=WHISPER_PY)
+            '--max-line-chars', str(s.get('max_line_chars', 30)),
+            '--margin', str(s.get('margin', 4.0))], python=WHISPER_PY)
 
 
 def stage_montage(c, prod, st, version):
