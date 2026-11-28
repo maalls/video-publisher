@@ -9,7 +9,7 @@ Regles (conte a repliques "menace / reponse / passage") :
  R4 une replique "Alors passe" suit une phrase qui annonce un plus gros ("plus gros")
  R5 un plan 'ref' unique dit "alone" : un seul personnage ; un plan a N 'refs' en nomme N
  R6 le plan 1 contient un personnage (pas de decor vide) et au moins 60 % des plans ont un personnage
- R7 la fin contient une morale (mot "moralit" ou "morale") sur au moins 2 phrases, sans formule type "pif paf pouf"
+ R7 la fin contient une morale (mot "moralit" ou "morale") sur au moins 2 phrases, sans formule type "pif paf pouf"; la derniere phrase EST la morale (pas de "et voila", pas de "mon conte est fini")
  R8 le nombre de phrases de la narration egale celui des plans (phrases couvertes sans trou)
 """
 import json, re, sys
@@ -56,6 +56,8 @@ def check(c):
         err.append('R7 la fin ne contient pas de morale sur au moins 2 phrases')
     if re.search(r'pif,? paf|paf,? pouf', ' '.join(low[-3:])):
         err.append('R7 formule de fin expediee (pif paf pouf)')
+    if re.search(r'et voil|mon conte est fini|c.est fini', low[-1]) or not re.search(r'moralit|morale|ensemble|mieux|vaut|malin|fort', low[-1]):
+        err.append('R7 la derniere phrase doit etre la morale, sans formule "et voila" ni "mon conte est fini"')
     last = 0
     for p in plans:
         a, b = p['phrases']
