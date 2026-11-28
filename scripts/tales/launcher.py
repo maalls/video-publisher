@@ -150,9 +150,13 @@ def ref_text(c, key):
 def image_workflow(text, seed, prefix, reffile=None, size=(704, 832)):
     enc = {'clip': ['2', 0], 'prompt': text}
     neg = {'clip': ['2', 0], 'prompt': ''}
-    if reffile:
-        enc.update(vae=['3', 0], image1=['12', 0])
-        neg.update(vae=['3', 0], image1=['12', 0])
+    reffiles = [reffile] if isinstance(reffile, str) else list(reffile or [])  # 1 a 3 references (Qwen-Image-Edit Plus)
+    if reffiles:
+        enc.update(vae=['3', 0])
+        neg.update(vae=['3', 0])
+        for k in range(len(reffiles)):
+            enc['image%d' % (k + 1)] = [str(12 + k), 0]
+            neg['image%d' % (k + 1)] = [str(12 + k), 0]
     w = {'1': {'class_type': 'UNETLoader', 'inputs': {'unet_name': 'qwen_image_edit_2511_fp8mixed.safetensors', 'weight_dtype': 'default'}},
          '2': {'class_type': 'CLIPLoader', 'inputs': {'clip_name': 'qwen_2.5_vl_7b_fp8_scaled.safetensors', 'type': 'qwen_image', 'device': 'default'}},
          '3': {'class_type': 'VAELoader', 'inputs': {'vae_name': 'qwen_image_vae.safetensors'}},
@@ -165,8 +169,8 @@ def image_workflow(text, seed, prefix, reffile=None, size=(704, 832)):
                                                     'seed': seed, 'steps': 40, 'cfg': 4, 'sampler_name': 'euler', 'scheduler': 'simple', 'denoise': 1}},
          '10': {'class_type': 'VAEDecode', 'inputs': {'samples': ['9', 0], 'vae': ['3', 0]}},
          '11': {'class_type': 'SaveImage', 'inputs': {'images': ['10', 0], 'filename_prefix': prefix}}}
-    if reffile:
-        w['12'] = {'class_type': 'LoadImage', 'inputs': {'image': reffile}}
+    for k, rf in enumerate(reffiles):
+        w[str(12 + k)] = {'class_type': 'LoadImage', 'inputs': {'image': rf}}
     return w
 
 
@@ -268,9 +272,15 @@ def stage_images(c, prod, st, dry):
     prod = Path(prod)
     for i, p, img, _ in plan_items(c, st):
         v = st['variants'].get('img:' + p['name'], 0)
-        text = ref_text(c, p['ref']) + c['style'] + ' ' + p['image']
+        keys = p.get('refs') or [p['ref']]  # 'refs': plusieurs personnages dans la meme image (3 max)
+        if len(keys) == 1:
+            text = ref_text(c, keys[0]) + c['style'] + ' ' + p['image']
+        else:
+            ids = ' '.join('Image %d is %s' % (n, next(x for x in c['references'] if x['key'] == k)['identity']) for n, k in enumerate(keys, 1))
+            text = ('Use the reference images as the fixed visual identity and illustration style of the characters. %s '
+                    'Keep their exact design, colors and proportions. ' % ids) + c['style'] + ' ' + p['image']
         wf = image_workflow(text, seed_for(c.get('image_seed_base', 20260620), i, v), 'contes/%s/%s' % (c['id'], img),
-                            '%s-%s-reference.png' % (c['id'], p['ref']))
+                            ['%s-%s-reference.png' % (c['id'], k) for k in keys])
         if dry:
             (prod / 'dry-run').mkdir(exist_ok=True)
             (prod / 'dry-run' / (img + '.workflow.json')).write_text(json.dumps(wf, indent=1))
