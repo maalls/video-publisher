@@ -66,6 +66,8 @@ Non testé de bout en bout : montage ffmpeg générique et publication réelle. 
 - Dans `conte.json`, ajouter a la reference `"unique_subject": "sun"`. `check` refuse alors tout plan d'une AUTRE reference dont l'image ou le mouvement contient ce mot, sauf si le prompt image dit "the sun is not visible". Les plans de la reference elle-meme montrent le sujet, une seule fois ("no other sun").
 
 ## Accroche (regle du 28/11, retour de Malo sur le conte 12)
-- La premiere phrase (`narration.opening_question`, plan 1) doit etre liee a la MORALE du conte et exciter la curiosite : une question ou un enjeu qui donne envie de connaitre la fin (ex : "Pour vaincre un troll affame, faut-il etre le plus fort ou le plus malin ?").
-- Pas une simple replique de personnage ni une phrase decorative ("Qui passe sur mon pont ?" etait trop faible).
-- Une seule phrase courte (le decoupage en phrases coupe apres ? ! . suivi d une espace). Le conte.json doit nommer la morale dans `origin_short` ou la legende de publication et l accroche doit y repondre.
+- La premiere phrase (`narration.opening_question`, plan 1) est une QUESTION GENERALE sur la morale du conte, de portee universelle (la vie, la force, l intelligence, la patience...). Elle doit exciter la curiosite et donner envie de connaitre la fin.
+- Jamais une scene, un lieu, un objet ou un personnage du conte (pas de troll, pont, soleil...). Pas une replique. Exemples de forme : "Dans la vie, vaut-il mieux etre fort ou etre malin ?".
+- Le plan 1 porte donc une image neutre (decor large ou paysage, sans personnage du conte), pas le heros ni le mechant.
+- Une seule phrase courte (le decoupage en phrases coupe apres ? ! . suivi d une espace). La morale est nommee dans la legende de publication et l accroche y repond.
+- Regle documentaire : `check` ne peut pas la verifier automatiquement.
