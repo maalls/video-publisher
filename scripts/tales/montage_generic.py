@@ -154,7 +154,9 @@ def picture(root, conte, anim_items, version, comfy_out, endcard_dir):
         '-map', '0:v', '-map', '[a]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart',
         '-t', full, master])
     wa = root / ('%s-whatsapp-%s.mp4' % (cid, version))
-    ff(['-i', master, '-c:v', 'libx264', '-b:v', '790k', '-maxrate', '900k', '-bufsize', '1800k', '-preset', 'slow',
+    # debit video calcule sur la duree pour rester sous la limite WhatsApp (16 Mo), audio 96 kbps inclus, marge 4 %
+    vk = max(300, min(790, int(15300000 * 8 / full / 1000 - 96 - 20)))
+    ff(['-i', master, '-c:v', 'libx264', '-b:v', '%dk' % vk, '-maxrate', '%dk' % int(vk * 1.15), '-bufsize', '%dk' % (vk * 2), '-preset', 'slow',
         '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '96k', '-movflags', '+faststart', wa])
     assert wa.stat().st_size <= 16000000
     return master, wa
