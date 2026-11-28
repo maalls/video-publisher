@@ -64,3 +64,8 @@ Non testé de bout en bout : montage ffmpeg générique et publication réelle. 
 ## Un seul sujet unique par image (26/11, conte 11: deux soleils)
 - Quand un personnage/objet a une reference avec un visage (ex. le soleil), il ne doit pas apparaitre sous une autre forme dans les autres plans (sinon: un soleil a visage et un soleil normal, soit deux soleils).
 - Dans `conte.json`, ajouter a la reference `"unique_subject": "sun"`. `check` refuse alors tout plan d'une AUTRE reference dont l'image ou le mouvement contient ce mot, sauf si le prompt image dit "the sun is not visible". Les plans de la reference elle-meme montrent le sujet, une seule fois ("no other sun").
+
+## Accroche (regle du 28/11, retour de Malo sur le conte 12)
+- La premiere phrase (`narration.opening_question`, plan 1) doit etre liee a la MORALE du conte et exciter la curiosite : une question ou un enjeu qui donne envie de connaitre la fin (ex : "Pour vaincre un troll affame, faut-il etre le plus fort ou le plus malin ?").
+- Pas une simple replique de personnage ni une phrase decorative ("Qui passe sur mon pont ?" etait trop faible).
+- Une seule phrase courte (le decoupage en phrases coupe apres ? ! . suivi d une espace). Le conte.json doit nommer la morale dans `origin_short` ou la legende de publication et l accroche doit y repondre.
