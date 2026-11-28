@@ -71,3 +71,6 @@ Non testé de bout en bout : montage ffmpeg générique et publication réelle. 
 - Le plan 1 porte donc une image neutre (decor large ou paysage, sans personnage du conte), pas le heros ni le mechant.
 - Une seule phrase courte (le decoupage en phrases coupe apres ? ! . suivi d une espace). La morale est nommee dans la legende de publication et l accroche y repond.
 - Regle documentaire : `check` ne peut pas la verifier automatiquement.
+
+## Controle de coherence (avant la voix)
+`scripts/tales/coherence.py` est appele par `check` et `run` (texte et plans seulement, aucun appel TTS). Il bloque si: une replique du troll n\x27a pas de menace; une reponse "Attends mon frere" n\x27est pas precedee d\x27une menace ni ne se presente; "Alors passe" n\x27est pas precede de l\x27annonce d\x27un plus gros; plan 1 sans personnage ou moins de 60 % de plans avec personnage; fin sans morale ou en "pif paf pouf"; plans qui ne couvrent pas les phrases. Desactiver: `"coherence": false` dans conte.json. Plans multi-personnages: champ `"refs": ["petit","moyen","gros"]` (1 a 3 references, une image 3 refs prend ~9 min au lieu de ~4).
