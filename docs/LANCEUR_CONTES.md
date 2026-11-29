@@ -68,9 +68,16 @@ Non testé de bout en bout : montage ffmpeg générique et publication réelle. 
 ## Accroche (regle du 28/11, retour de Malo sur le conte 12)
 - La premiere phrase (`narration.opening_question`, plan 1) est une QUESTION GENERALE sur la morale du conte, de portee universelle (la vie, la force, l intelligence, la patience...). Elle doit exciter la curiosite et donner envie de connaitre la fin.
 - Jamais une scene, un lieu, un objet ou un personnage du conte (pas de troll, pont, soleil...). Pas une replique. Exemples de forme : "Dans la vie, vaut-il mieux etre fort ou etre malin ?".
-- Le plan 1 porte donc une image neutre (decor large ou paysage, sans personnage du conte), pas le heros ni le mechant.
+- Plan 1 (mis a jour le 29/11, retour de Malo sur le conte 13): c est une accroche tres soignee, avec un personnage du conte bien visible et en mouvement, qui pose la question philosophique. Remplace l ancienne consigne "image neutre sans personnage" (le controle de coherence exige d ailleurs un personnage au plan 1).
 - Une seule phrase courte (le decoupage en phrases coupe apres ? ! . suivi d une espace). La morale est nommee dans la legende de publication et l accroche y repond.
 - Regle documentaire : `check` ne peut pas la verifier automatiquement.
 
 ## Controle de coherence (avant la voix)
 `scripts/tales/coherence.py` est appele par `check` et `run` (texte et plans seulement, aucun appel TTS). Il bloque si: une replique du troll n\x27a pas de menace; une reponse "Attends mon frere" n\x27est pas precedee d\x27une menace ni ne se presente; "Alors passe" n\x27est pas precede de l\x27annonce d\x27un plus gros; plan 1 sans personnage ou moins de 60 % de plans avec personnage; fin sans morale ou en "pif paf pouf"; plans qui ne couvrent pas les phrases. Desactiver: `"coherence": false` dans conte.json. Plans multi-personnages: champ `"refs": ["petit","moyen","gros"]` (1 a 3 references, une image 3 refs prend ~9 min au lieu de ~4).
+
+## Mouvement minimum par plan, premier plan prioritaire (regle du 29/11, retour de Malo sur le conte 13)
+- Constat mesure sur le conte 13: 8 clips sur 22 etaient quasi fixes (YDIF moyen 0,09 a 0,19), la cause etant la consigne "Camera still, very light motion only".
+- Par defaut (`motion_level` "lively"): consigne de mouvement franc (un geste visible du personnage, mouvement secondaire, lent mouvement de camera). `"motion_level": "calm"` (conte ou plan) garde l ancienne consigne.
+- Apres chaque clip, le lanceur mesure le mouvement (YDIF moyen, ffmpeg signalstats) et l ecrit dans `motion-report.json`. Minimum 0,5 par plan, 1,0 pour les 3 premiers plans. Sous le seuil: le clip est refait UNE fois (graine differente, mouvement renforce, +~3 min 14). Si c est encore insuffisant, le plan reste signale dans le rapport pour decision humaine.
+- Premier plan prioritaire: generer 3 candidats d image (`--redo p01` par candidat) et choisir a l oeil avant de lancer les animations; verifier aussi le premier clip a l oeil.
+- Limite honnete: plus de mouvement augmente le risque de deformations (Wan 2.2 5B, 5 s, 24 i/s). On obtient du mouvement, pas de l action large.

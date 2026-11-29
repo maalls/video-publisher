@@ -15,7 +15,7 @@ il verifie que voix/voix-NN.wav existe et s'arrete sinon, proprement.
 Chaque etape est chronometree (steptimer -> timing.jsonl, timing-recap.md) et la duree de chaque
 element ComfyUI est dans son reçu (champ seconds).
 """
-import argparse, copy, hashlib, json, os, shutil, subprocess, sys, time
+import argparse, copy, hashlib, json, os, re, shutil, subprocess, sys, time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -30,6 +30,17 @@ NEG = ('photorealistic, 3D, sudden camera movement, extra limbs, deformed face, 
        'human child, morphing, text, captions, oversaturated colors, jerky motion, fast motion, large movement, throwing, pulling')
 KEEP = (' Camera still. Preserve the exact reference composition and style. No new characters, nobody else enters the frame.'
         ' Very light, slow, subtle motion only: one small gentle movement (breathing, a blink, hair or cloth swaying, soft light), no large action.')
+# Regle mouvement (29/11, retour de Malo sur le conte 13: plans trop statiques, surtout au debut).
+# Mesure: YDIF moyen (difference moyenne de luminance entre images successives) du clip Wan.
+# Mesure sur conte13: clips quasi fixes 0,09 a 0,19; corrects 0,7 a 1,6.
+MOTION_MIN = 0.5        # tout plan
+MOTION_MIN_FIRST = 1.0  # plans prioritaires (accroche)
+FIRST_PLANS = 3         # nombre de premiers plans prioritaires
+MOTION_AUTO_REDO = 1    # refaire au plus une fois (graine differente) un clip sous le seuil
+MOVE = (' Preserve the exact reference composition and style. No new characters, nobody else enters the frame.'
+        ' Clear visible motion during the whole shot: the character does one natural expressive action (turns the head, gestures, takes a step, reacts with surprise),'
+        ' with secondary motion (cloth, hair, snow, smoke, leaves, changing light) and a slow smooth camera push-in. Continuous and smooth, no sudden jump.')
+MOVE_BOOST = ' Stronger, more noticeable movement of the main subject and of the background, still smooth and natural.'
 MAX_PLAN_SENTENCES = 2  # regle: plans courts (1 a 2 phrases, ~5 a 11 s) pour limiter l'etirement du clip et les defauts
 STAGES = ['check', 'voix', 'split', 'references', 'images', 'animations', 'sous-titres', 'montage', 'qc', 'validation']
 
@@ -295,19 +306,73 @@ def image_file(c, img):
     return COMFY_OUT / 'contes' / c['id'] / (img + '_00001_.png')
 
 
+def motion_min(i):
+    return MOTION_MIN_FIRST if i <= FIRST_PLANS else MOTION_MIN
+
+
+def motion_level(c, p):
+    return p.get('motion_level') or c.get('motion_level') or 'lively'
+
+
+def anim_prompt(c, p, boost=False):
+    # 'calm' = ancien comportement (camera fixe, geste minuscule); 'lively' (defaut) = mouvement franc
+    if motion_level(c, p) == 'calm':
+        return p['motion'] + KEEP
+    return p['motion'] + MOVE + (MOVE_BOOST if boost else '')
+
+
+def parse_ydif(text):
+    vals = [float(x) for x in re.findall(r'YDIF=([0-9.]+)', text)]
+    return round(sum(vals) / len(vals), 3) if vals else 0.0
+
+
+def clip_motion(path):
+    out = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(path), '-vf',
+                          'scale=176:-1,signalstats,metadata=print:key=lavfi.signalstats.YDIF:file=-', '-f', 'null', '-'],
+                         capture_output=True, text=True, timeout=300).stdout
+    return parse_ydif(out)
+
+
+def anim_clip_path(outputs):
+    im = (outputs.get('58') or {}).get('images') or []
+    if not im:
+        return None
+    return COMFY_OUT / im[0].get('subfolder', '') / im[0]['filename']
+
+
 def stage_animations(c, prod, st, dry):
     prod = Path(prod)
+    report_file = prod / 'motion-report.json'
+    report = json.loads(report_file.read_text()) if report_file.exists() else {}
     for i, p, img, an in plan_items(c, st):
-        v = st['variants'].get('anim:' + p['name'], 0)
         remote = '%s-%s.png' % (c['id'], img)
-        wf = anim_workflow(p['motion'] + KEEP, seed_for(c.get('anim_seed_base', 20260650), i, v), remote,
-                           'contes/%s/anim-%s' % (c['id'], an))
-        if dry:
-            (prod / 'dry-run').mkdir(exist_ok=True)
-            (prod / 'dry-run' / ('anim-' + an + '.workflow.json')).write_text(json.dumps(wf, indent=1))
-            continue
-        cc.upload(image_file(c, img), remote)
-        timed('plan:anim-' + an, cc.run_one, prod / ('anim-' + an + '.receipt.json'), wf, 'anim-' + an, log=say)
+        while True:
+            v = st['variants'].get('anim:' + p['name'], 0)
+            an = p['name'] if v == 0 else '%s-v%d' % (p['name'], v)
+            wf = anim_workflow(anim_prompt(c, p, boost=v > 0), seed_for(c.get('anim_seed_base', 20260650), i, v), remote,
+                               'contes/%s/anim-%s' % (c['id'], an))
+            if dry:
+                (prod / 'dry-run').mkdir(exist_ok=True)
+                (prod / 'dry-run' / ('anim-' + an + '.workflow.json')).write_text(json.dumps(wf, indent=1))
+                break
+            cc.upload(image_file(c, img), remote)
+            outs = timed('plan:anim-' + an, cc.run_one, prod / ('anim-' + an + '.receipt.json'), wf, 'anim-' + an, log=say)
+            if motion_level(c, p) == 'calm':
+                break
+            clip = anim_clip_path(outs)
+            m = clip_motion(clip) if clip and clip.exists() else None
+            if m is None:
+                say('plan %s: clip introuvable pour mesurer le mouvement (%s)' % (p['name'], clip))
+                break
+            need = motion_min(i)
+            report[an] = {'plan': p['name'], 'variant': v, 'motion': m, 'min': need, 'ok': m >= need}
+            report_file.write_text(json.dumps(report, indent=1))
+            say('plan %s: mouvement mesure %.2f (minimum %.2f) %s' % (p['name'], m, need, 'OK' if m >= need else 'INSUFFISANT'))
+            if m >= need or v >= MOTION_AUTO_REDO:
+                break
+            st['variants']['anim:' + p['name']] = v + 1
+            save_state(prod, st)
+            say('plan %s: animation refaite une fois (graine differente, mouvement renforce)' % p['name'])
 
 
 def stage_soustitres(c, prod):

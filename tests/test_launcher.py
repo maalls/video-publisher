@@ -245,3 +245,29 @@ class TTSTests(unittest.TestCase):
         self.assertEqual(seen['v'], ('Bonjour.', 'Sadaltager', 'lent', 'gemini-2.5-flash-tts'))
         with self.assertRaises(g.TTSError):
             g.synthesize('x' * 4100, out, creds=(kind, v))
+
+
+class MotionRulesTest(unittest.TestCase):
+    P = {'name': 'p01', 'motion': 'The tiger blinks.'}
+
+    def test_thresholds_first_plans_stricter(self):
+        self.assertEqual(launcher.motion_min(1), launcher.MOTION_MIN_FIRST)
+        self.assertEqual(launcher.motion_min(launcher.FIRST_PLANS), launcher.MOTION_MIN_FIRST)
+        self.assertEqual(launcher.motion_min(launcher.FIRST_PLANS + 1), launcher.MOTION_MIN)
+        self.assertGreater(launcher.MOTION_MIN_FIRST, launcher.MOTION_MIN)
+
+    def test_lively_is_default_and_has_no_static_camera(self):
+        t = launcher.anim_prompt({}, self.P)
+        self.assertNotIn('Camera still', t)
+        self.assertIn('camera push-in', t)
+        self.assertNotIn(launcher.MOVE_BOOST, t)
+        self.assertIn(launcher.MOVE_BOOST, launcher.anim_prompt({}, self.P, boost=True))
+
+    def test_calm_keeps_old_prompt(self):
+        self.assertIn('Camera still', launcher.anim_prompt({'motion_level': 'calm'}, self.P))
+        self.assertIn('Camera still', launcher.anim_prompt({}, dict(self.P, motion_level='calm')))
+
+    def test_parse_ydif(self):
+        txt = 'lavfi.signalstats.YDIF=0.5\nlavfi.signalstats.YDIF=1.5\n'
+        self.assertEqual(launcher.parse_ydif(txt), 1.0)
+        self.assertEqual(launcher.parse_ydif(''), 0.0)
