@@ -160,9 +160,9 @@ def mix(root, conte, version, endcard_dir):
         '[1:a]aformat=sample_rates=48000:channel_layouts=stereo,apad=whole_dur=%.8f[voice];'
         '[2:a]aformat=sample_rates=48000:channel_layouts=stereo,adelay=%d|%d[cta];'
         '[3:a]aformat=sample_rates=48000:channel_layouts=stereo,aloop=loop=-1:size=2000000000,atrim=0:%.8f,'
-        'asetpts=PTS-STARTPTS,volume=0.12,afade=t=in:d=1.5,afade=t=out:st=%.8f:d=3[music];'
+        'asetpts=PTS-STARTPTS,volume=%.3f,afade=t=in:d=1.5,afade=t=out:st=%.8f:d=3[music];'
         '[voice][cta][music]amix=inputs=3:duration=first:normalize=0[a]' % (
-            full, int((total + CARD_DELAY) * 1000), int((total + CARD_DELAY) * 1000), full, full - 3),
+            full, int((total + CARD_DELAY) * 1000), int((total + CARD_DELAY) * 1000), full, conte["music"].get("volume", 0.12), full - 3),
         '-map', '0:v', '-map', '[a]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart',
         '-t', full, master])
     wa = root / ('%s-whatsapp-%s.mp4' % (cid, version))
