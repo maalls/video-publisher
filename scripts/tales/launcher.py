@@ -394,6 +394,8 @@ def stage_validation(c, prod, master):
 
 def cmd_approve(prod, evidence):
     prod = Path(prod)
+    if (prod / 'CANCELLED.json').exists():
+        raise SystemExit("REFUS: conte annule (CANCELLED.json)")
     aw = json.loads((prod / 'awaiting-validation.json').read_text())
     master = prod / aw['master']
     if sha(master) != aw['sha256']:

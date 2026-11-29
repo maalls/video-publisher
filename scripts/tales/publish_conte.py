@@ -80,6 +80,8 @@ def main():
         print('nettoyage fait (serveur, tunnel, medias temporaires)')
         return 0
     c = json.loads((prod / 'conte.json').read_text())
+    if (prod / 'CANCELLED.json').exists():
+        sys.exit("REFUS: conte annule (CANCELLED.json), ne pas publier")
     ap_json = prod / 'approved.json'
     if not ap_json.exists():
         sys.exit("REFUS: pas d'approved.json (la video n'a pas ete validee par Malo via launcher.py approve)")
