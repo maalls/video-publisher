@@ -362,6 +362,8 @@ def stage_qc(c, prod, master):
     chk('audio audible (moyenne > -40 dB)', mean and mean[0] > -40, '%s dB' % (mean[0] if mean else '?'))
     full = ' '.join(c['narration']['segments']).lower()
     chk('credit musique renseigne (ajoute automatiquement a la publication)', bool(c['music'].get('title') and c['music'].get('artist')))
+    import music_catalog
+    chk('musique au catalogue, licence verifiee (CC BY / CC0 / domaine public)', not music_catalog.problems(c['music'].get('title')))
     # planche contact : une image par ~9 s, pour relecture rapide
     sheet = prod / 'planche-contact.jpg'
     subprocess.run(['ffmpeg', '-nostdin', '-y', '-v', 'error', '-i', str(master), '-vf', 'fps=1/8,scale=176:-2,tile=6x3', '-frames:v', '1', str(sheet)])

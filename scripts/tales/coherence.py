@@ -60,6 +60,9 @@ def check(c):
     if re.search(r'et voil|mon conte est fini|c.est fini', low[-1]) or not re.search(r'moralit|morale|ensemble|mieux|vaut|malin|fort', low[-1]):
         err.append('R7 la derniere phrase doit etre la morale, sans formule "et voila" ni "mon conte est fini"')
     try:
+        import music_catalog
+        for pb in music_catalog.problems(c['music']['title']):
+            err.append('R9 musique: ' + pb)
         mc = json.load(open(Path(__file__).parent / 'music_by_culture.json'))
         o = (c.get('origin') or '').lower()
         for rule in mc['rules']:

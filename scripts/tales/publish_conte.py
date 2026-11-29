@@ -44,10 +44,14 @@ def sh(cmd, **kw):
 
 def texts(c):
     pub, mu = c['publication'], c['music']
+    import music_catalog
+    try:
+        music_credit = music_catalog.credit(mu['title'])
+    except ValueError as e:
+        sys.exit('REFUS: ' + str(e))
     footer = ('Images animées et narration créées avec l\'aide de l\'intelligence artificielle.\n\n'
-              'Musique : "%s" de %s (incompetech.com).\n'
-              'Licence Creative Commons Attribution 3.0 : https://creativecommons.org/licenses/by/3.0/\n'
-              'Musique raccourcie, volume ajusté et fondus ajoutés pour cette vidéo.' % (mu['title'], mu['artist']))
+              + music_credit + '\n'
+              'Musique raccourcie, volume ajusté et fondus ajoutés pour cette vidéo.')
     caption = '%s\n\n%s\n\n%s\n\n%s' % (pub['caption'], 'Un nouveau conte chaque jour : suis-nous pour ne pas le manquer !',
                                        pub['hashtags'], footer)
     yt = '%s\n\nUn nouveau conte chaque jour : abonne-toi pour ne pas le manquer !\n\nOrigine : %s\n\n%s\n' % (

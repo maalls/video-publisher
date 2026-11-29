@@ -1,5 +1,5 @@
 {
- "_doc": "Regle pipeline (Malo, 2026-11-29): la musique est choisie selon la culture du conte. Mots-cles cherches dans conte.json 'origin' (minuscules) -> titres de pistes autorises (tous Kevin MacLeod, incompetech.com, CC BY). Ajouter ici une piste avant de produire une nouvelle culture.",
+ "_doc": "Regle pipeline (Malo, 2026-11-29): la musique est choisie selon le pays/la culture du conte, si possible proche de son epoque ou qui l'evoque. Licences autorisees: CC BY (toute version), CC0, domaine public. Jamais CC BY-SA/NC/ND. Chaque piste utilisee DOIT figurer dans 'catalog' avec licence exacte et source_url verifiees (fiche Commons); sinon R9 echoue et la publication refuse. Le credit des legendes est genere depuis ces champs. 'authentic_traditional': false = composition moderne qui evoque la culture. Pour une piste nouvelle: verifier la licence sur la page source, l'ajouter au catalog puis a la regle de sa culture.",
  "rules": [
   {
    "culture": "nordique (Norvege, Danemark, Scandinavie)",
@@ -74,6 +74,133 @@
    "tracks": [
     "Rite of Passage"
    ]
+  }
+ ],
+ "allowed_licenses": [
+  "CC BY",
+  "CC0",
+  "Public domain"
+ ],
+ "catalog": [
+  {
+   "title": "Lord of the Land",
+   "artist": "Kevin MacLeod",
+   "credit_site": "incompetech.com",
+   "country": "Scandinavie",
+   "era_evoked": "medieval (evoque)",
+   "authentic_traditional": false,
+   "license": "CC BY 3.0",
+   "license_url": "https://creativecommons.org/licenses/by/3.0/",
+   "source_url": "https://commons.wikimedia.org/wiki/File:Lord_of_the_Land_(ISRC_USUAN1400022).mp3",
+   "verified": "2026-11-29 (fiche Commons, API extmetadata LicenseShortName)"
+  },
+  {
+   "title": "Folk Round",
+   "artist": "Kevin MacLeod",
+   "credit_site": "incompetech.com",
+   "country": "Scandinavie / Europe du Nord",
+   "era_evoked": "medieval, folk (evoque)",
+   "authentic_traditional": false,
+   "license": "CC BY 3.0",
+   "license_url": "https://creativecommons.org/licenses/by/3.0/",
+   "source_url": "https://commons.wikimedia.org/wiki/File:Folk_Round_(ISRC_USUAN1100357).mp3",
+   "verified": "2026-11-29 (fiche Commons, API extmetadata LicenseShortName)"
+  },
+  {
+   "title": "Eastern Thought",
+   "artist": "Kevin MacLeod",
+   "credit_site": "incompetech.com",
+   "country": "Asie de l'Est",
+   "era_evoked": "ancien, intemporel (evoque)",
+   "authentic_traditional": false,
+   "license": "CC BY 3.0",
+   "license_url": "https://creativecommons.org/licenses/by/3.0/",
+   "source_url": "https://commons.wikimedia.org/wiki/File:Eastern_Thought_(ISRC_USUAN1100682).mp3",
+   "verified": "2026-11-29 (fiche Commons, API extmetadata LicenseShortName)"
+  },
+  {
+   "title": "Senbazuru",
+   "artist": "Kevin MacLeod",
+   "credit_site": "incompetech.com",
+   "country": "Japon",
+   "era_evoked": "ancien (evoque)",
+   "authentic_traditional": false,
+   "license": "CC BY 3.0",
+   "license_url": "https://creativecommons.org/licenses/by/3.0/",
+   "source_url": "https://commons.wikimedia.org/wiki/File:Senbazuru_(ISRC_USUAN1100821).mp3",
+   "verified": "2026-11-29 (fiche Commons, API extmetadata LicenseShortName)"
+  },
+  {
+   "title": "Desert City",
+   "artist": "Kevin MacLeod",
+   "credit_site": "incompetech.com",
+   "country": "Monde arabe / Turquie",
+   "era_evoked": "medieval (evoque)",
+   "authentic_traditional": false,
+   "license": "CC BY 3.0",
+   "license_url": "https://creativecommons.org/licenses/by/3.0/",
+   "source_url": "https://commons.wikimedia.org/wiki/File:Desert_City_(ISRC_USUAN1100564).mp3",
+   "verified": "2026-11-29 (fiche Commons, API extmetadata LicenseShortName)"
+  },
+  {
+   "title": "Dhaka",
+   "artist": "Kevin MacLeod",
+   "credit_site": "incompetech.com",
+   "country": "Inde",
+   "era_evoked": "ancien (evoque)",
+   "authentic_traditional": false,
+   "license": "CC BY 3.0",
+   "license_url": "https://creativecommons.org/licenses/by/3.0/",
+   "source_url": "https://commons.wikimedia.org/wiki/File:Dhaka_(ISRC_USUAN1400003).mp3",
+   "verified": "2026-11-29 (fiche Commons, API extmetadata LicenseShortName)"
+  },
+  {
+   "title": "Rite of Passage",
+   "artist": "Kevin MacLeod",
+   "credit_site": "incompetech.com",
+   "country": "Polynesie",
+   "era_evoked": "ancestral (evoque)",
+   "authentic_traditional": false,
+   "license": "CC BY 3.0",
+   "license_url": "https://creativecommons.org/licenses/by/3.0/",
+   "source_url": "https://commons.wikimedia.org/wiki/File:Rite_of_Passage_(ISRC_USUAN1100829).mp3",
+   "verified": "2026-11-29 (fiche Commons, API extmetadata LicenseShortName)"
+  },
+  {
+   "title": "Celtic Impulse",
+   "artist": "Kevin MacLeod",
+   "credit_site": "incompetech.com",
+   "country": "Irlande / celtique",
+   "era_evoked": "medieval (evoque)",
+   "authentic_traditional": false,
+   "license": "CC BY 3.0",
+   "license_url": "https://creativecommons.org/licenses/by/3.0/",
+   "source_url": "https://commons.wikimedia.org/wiki/File:Celtic_Impulse_(ISRC_USUAN1100297).mp3",
+   "verified": "2026-11-29 (fiche Commons, API extmetadata LicenseShortName)"
+  },
+  {
+   "title": "Dreamlike",
+   "artist": "Kevin MacLeod",
+   "credit_site": "incompetech.com",
+   "country": "generique (conte onirique)",
+   "era_evoked": "intemporel",
+   "authentic_traditional": false,
+   "license": "CC BY 3.0",
+   "license_url": "https://creativecommons.org/licenses/by/3.0/",
+   "source_url": "https://commons.wikimedia.org/wiki/File:Dreamlike_(ISRC_USUAN1100410).mp3",
+   "verified": "2026-11-29 (fiche Commons, API extmetadata LicenseShortName)"
+  },
+  {
+   "title": "Windswept",
+   "artist": "Kevin MacLeod",
+   "credit_site": "incompetech.com",
+   "country": "generique (Europe du Nord)",
+   "era_evoked": "intemporel",
+   "authentic_traditional": false,
+   "license": "CC BY 3.0",
+   "license_url": "https://creativecommons.org/licenses/by/3.0/",
+   "source_url": "https://commons.wikimedia.org/wiki/File:Windswept_(ISRC_USUAN1100757).mp3",
+   "verified": "2026-11-29 (fiche Commons, API extmetadata LicenseShortName)"
   }
  ]
 }
