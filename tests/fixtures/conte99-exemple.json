@@ -18,7 +18,7 @@
   "segments": [
    "Choisit-on de croire ce qui nous console ? Dans une ruelle ensoleillée, vivait Djeha.",
    "Il emprunta une grande marmite à son voisin.",
-   "Il la rapporta avec une petite marmite dedans. Le pot a eu un petit, dit-il."
+   "Il la rapporta avec une petite marmite dedans, le pot a eu un petit, dit-il, et mieux vaut en sourire. Moralité : on croit volontiers ce qui nous console."
   ]
  },
  "subtitles": {
@@ -43,7 +43,7 @@
   {
    "name": "01-ruelle",
    "ref": "djeha",
-   "image": "Djeha strolls alone along a sunlit narrow old-town alley, finger raised to his chin, mischievous smile. No text.",
+   "image": "Exactly one man, Djeha, strolls alone along a sunlit narrow old-town alley, finger raised to his chin, mischievous smile. No text.",
    "motion": "Djeha strolls slowly along the alley, a gentle smile, dust motes drifting.",
    "phrases": [
     1,
