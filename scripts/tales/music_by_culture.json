@@ -1,0 +1,79 @@
+{
+ "_doc": "Regle pipeline (Malo, 2026-11-29): la musique est choisie selon la culture du conte. Mots-cles cherches dans conte.json 'origin' (minuscules) -> titres de pistes autorises (tous Kevin MacLeod, incompetech.com, CC BY). Ajouter ici une piste avant de produire une nouvelle culture.",
+ "rules": [
+  {
+   "culture": "nordique (Norvege, Danemark, Scandinavie)",
+   "keywords": [
+    "norv",
+    "danois",
+    "danemark",
+    "scandinav",
+    "nordique",
+    "islandais",
+    "suedois",
+    "suédois",
+    "finlandais"
+   ],
+   "tracks": [
+    "Lord of the Land",
+    "Folk Round"
+   ],
+   "note": "medieval, flute et luth, foret-montagne"
+  },
+  {
+   "culture": "Asie de l'Est (Coree, Vietnam)",
+   "keywords": [
+    "coréen",
+    "coreen",
+    "corée",
+    "vietnam"
+   ],
+   "tracks": [
+    "Eastern Thought"
+   ]
+  },
+  {
+   "culture": "Japon",
+   "keywords": [
+    "japon"
+   ],
+   "tracks": [
+    "Senbazuru"
+   ]
+  },
+  {
+   "culture": "Arabe / Turc",
+   "keywords": [
+    "arabe",
+    "turc",
+    "djeha",
+    "nasreddin"
+   ],
+   "tracks": [
+    "Desert City"
+   ]
+  },
+  {
+   "culture": "Inde",
+   "keywords": [
+    "panchatantra",
+    "indien",
+    "inde"
+   ],
+   "tracks": [
+    "Dhaka"
+   ]
+  },
+  {
+   "culture": "Polynesie",
+   "keywords": [
+    "polyn",
+    "maori",
+    "maui"
+   ],
+   "tracks": [
+    "Rite of Passage"
+   ]
+  }
+ ]
+}

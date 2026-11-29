@@ -142,6 +142,18 @@ def picture(root, conte, anim_items, version, comfy_out, endcard_dir):
     full = total + CARD_DUR
     ff(args + ['-filter_complex_threads', '1', '-filter_complex', ';'.join(filters), '-map', '[v]', '-an',
                '-c:v', 'libx264', '-crf', '18', '-pix_fmt', 'yuv420p', '-t', full, root / 'picture-master.mp4'])
+    return mix(root, conte, version, endcard_dir)
+
+
+def mix(root, conte, version, endcard_dir):
+    """Mixe voix + musique + CTA sur picture-master.mp4 (sans refaire l'image) et produit master + WhatsApp."""
+    cid = conte['id']
+    n_seg = len(conte['narration']['segments'])
+    wavs = [root / 'voix' / ('voix-%02d.wav' % i) for i in range(1, n_seg + 1)]
+    total = INTRO + sum(duration(p) for p in wavs) + OUTRO
+    music = str(root / conte['music']['file'])
+    endc = Path(endcard_dir)
+    full = total + CARD_DUR
     master = root / ('%s-master-%s.mp4' % (cid, version))
     ff(['-i', root / 'picture-master.mp4', '-i', root / 'narration-complete.wav', '-i', endc / 'outro-cta.wav', '-i', music,
         '-filter_complex',
