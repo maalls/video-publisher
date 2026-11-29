@@ -271,3 +271,37 @@ class MotionRulesTest(unittest.TestCase):
         txt = 'lavfi.signalstats.YDIF=0.5\nlavfi.signalstats.YDIF=1.5\n'
         self.assertEqual(launcher.parse_ydif(txt), 1.0)
         self.assertEqual(launcher.parse_ydif(''), 0.0)
+
+
+class MusicReuseRuleTest(unittest.TestCase):
+    def _conte(self, d, title, origin='Apologue persan de Rumi'):
+        d.mkdir(parents=True)
+        c = json.loads(EXAMPLE.read_text())
+        c['origin'] = origin
+        c['music'] = {'file': 'musique/musique.mp3', 'title': title, 'artist': 'Kevin MacLeod'}
+        (d / 'conte.json').write_text(json.dumps(c))
+        return c
+
+    def test_reuse_refused_when_a_less_used_track_exists(self):
+        import coherence
+        with tempfile.TemporaryDirectory() as t:
+            t = Path(t)
+            self._conte(t / 'conteA', 'Desert City')
+            c = self._conte(t / 'conteB', 'Desert City')
+            err = [e for e in coherence.check(c, t / 'conteB')[1] if e.startswith('R9 piste')]
+            self.assertEqual(len(err), 1)
+            self.assertIn('Ibn Al-Noor', err[0])
+            c['music']['title'] = 'Ibn Al-Noor'
+            self.assertEqual([e for e in coherence.check(c, t / 'conteB')[1] if e.startswith('R9 piste')], [])
+            c['music']['title'] = 'Desert City'
+            c['music_reuse_ok'] = True
+            self.assertEqual([e for e in coherence.check(c, t / 'conteB')[1] if e.startswith('R9 piste')], [])
+
+    def test_cancelled_conte_does_not_count(self):
+        import coherence
+        with tempfile.TemporaryDirectory() as t:
+            t = Path(t)
+            self._conte(t / 'conteA', 'Desert City')
+            (t / 'conteA' / 'CANCELLED.json').write_text('{}')
+            c = self._conte(t / 'conteB', 'Desert City')
+            self.assertEqual([e for e in coherence.check(c, t / 'conteB')[1] if e.startswith('R9 piste')], [])

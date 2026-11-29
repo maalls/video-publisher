@@ -103,7 +103,7 @@ def validate(c, prod):
                 err.append('reference %s: cle manquante %s' % (r.get('key'), k))
     if not err and c.get('coherence', True):  # controle de coherence des dialogues, de l'accroche et de la fin (avant la voix)
         import coherence
-        err += ['coherence: ' + e for e in coherence.check(c)[1]]
+        err += ['coherence: ' + e for e in coherence.check(c, prod)[1]]
     if not (Path(prod) / c['music']['file']).exists():
         err.append('musique introuvable: ' + c['music']['file'])
     for k in ('title', 'youtube_description', 'caption', 'hashtags'):

@@ -1,5 +1,5 @@
 {
- "_doc": "Regle pipeline (Malo, 2026-11-29): la musique est choisie selon le pays/la culture du conte, si possible proche de son epoque ou qui l'evoque. Licences autorisees: CC BY (toute version), CC0, domaine public. Jamais CC BY-SA/NC/ND. Chaque piste utilisee DOIT figurer dans 'catalog' avec licence exacte et source_url verifiees (fiche Commons); sinon R9 echoue et la publication refuse. Le credit des legendes est genere depuis ces champs. 'authentic_traditional': false = composition moderne qui evoque la culture. Pour une piste nouvelle: verifier la licence sur la page source, l'ajouter au catalog puis a la regle de sa culture.",
+ "_doc": "Regle pipeline (Malo, 2026-11-29): la musique est choisie selon le pays/la culture du conte, si possible proche de son epoque ou qui l'evoque. Licences autorisees: CC BY (toute version), CC0, domaine public. Jamais CC BY-SA/NC/ND. Chaque piste utilisee DOIT figurer dans 'catalog' avec licence exacte et source_url verifiees (fiche Commons); sinon R9 echoue et la publication refuse. Le credit des legendes est genere depuis ces champs. 'authentic_traditional': false = composition moderne qui evoque la culture. Pour une piste nouvelle: verifier la licence sur la page source, l'ajouter au catalog puis a la regle de sa culture. Regle de variete (Malo, 2026-11-29): ne pas reutiliser une piste deja employee par un autre conte quand une piste moins utilisee existe pour la meme culture (coherence R9).",
  "rules": [
   {
    "culture": "nordique (Norvege, Danemark, Scandinavie)",
@@ -42,6 +42,20 @@
    ]
   },
   {
+   "culture": "Perse / Iran",
+   "keywords": [
+    "perse",
+    "persan",
+    "iran",
+    "rumi"
+   ],
+   "tracks": [
+    "Ibn Al-Noor",
+    "Desert City"
+   ],
+   "note": "oud et percussions, age d'or islamique"
+  },
+  {
    "culture": "Arabe / Turc",
    "keywords": [
     "arabe",
@@ -50,7 +64,8 @@
     "nasreddin"
    ],
    "tracks": [
-    "Desert City"
+    "Desert City",
+    "Ibn Al-Noor"
    ]
   },
   {
@@ -201,6 +216,18 @@
    "license_url": "https://creativecommons.org/licenses/by/3.0/",
    "source_url": "https://commons.wikimedia.org/wiki/File:Windswept_(ISRC_USUAN1100757).mp3",
    "verified": "2026-11-29 (fiche Commons, API extmetadata LicenseShortName)"
+  },
+  {
+   "title": "Ibn Al-Noor",
+   "artist": "Kevin MacLeod",
+   "credit_site": "incompetech.com",
+   "country": "Monde arabe / Perse",
+   "era_evoked": "medieval, age d'or islamique (evoque)",
+   "authentic_traditional": false,
+   "license": "CC BY 3.0",
+   "license_url": "https://creativecommons.org/licenses/by/3.0/",
+   "source_url": "https://commons.wikimedia.org/wiki/File:Ibn_Al-Noor_(ISRC_USUAN1100706).mp3",
+   "verified": "2026-11-29 (fiche Commons, API extmetadata LicenseShortName = CC BY 3.0)"
   }
  ]
 }

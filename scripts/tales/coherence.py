@@ -19,7 +19,21 @@ sys.path.insert(0, str(Path(__file__).parent))
 from split_narration import sentences_of
 
 
-def check(c):
+def music_usage(prod_dir):
+    """Nombre d'utilisations de chaque piste par les AUTRES contes (conte.json freres, hors annules et hors ce conte)."""
+    n = {}
+    for f in sorted(prod_dir.parent.glob('*/conte.json')):
+        if f.parent.resolve() == prod_dir.resolve() or (f.parent / 'CANCELLED.json').exists():
+            continue
+        try:
+            t = json.loads(f.read_text())['music']['title']
+        except (ValueError, KeyError, OSError):
+            continue
+        n[t] = n.get(t, 0) + 1
+    return n
+
+
+def check(c, prod_dir='.'):
     err = []
     sents = [s for seg in c['narration']['segments'] for s in sentences_of(seg)]
     low = [s.lower() for s in sents]
@@ -69,6 +83,12 @@ def check(c):
             if any(k in o for k in rule['keywords']):
                 if c['music']['title'] not in rule['tracks']:
                     err.append('R9 musique "%s" hors culture (%s): attendu %s' % (c['music']['title'], rule['culture'], ' ou '.join(rule['tracks'])))
+                elif not c.get('music_reuse_ok') and not (Path(prod_dir) / 'approved.json').exists():
+                    used = music_usage(Path(prod_dir))
+                    mine = used.get(c['music']['title'], 0)
+                    better = [t for t in rule['tracks'] if used.get(t, 0) < mine]
+                    if better:
+                        err.append('R9 piste "%s" deja utilisee %d fois, alternative moins utilisee pour %s: %s (ou "music_reuse_ok": true)' % (c['music']['title'], mine, rule['culture'], ' ou '.join(better)))
                 break
     except FileNotFoundError:
         pass
@@ -85,7 +105,7 @@ def check(c):
 
 if __name__ == '__main__':
     c = json.load(open(Path(sys.argv[1]) / 'conte.json'))
-    sents, err = check(c)
+    sents, err = check(c, sys.argv[1])
     print('%d phrases, %d plans' % (len(sents), len(c['plans'])))
     for e in err:
         print('ECHEC', e)
