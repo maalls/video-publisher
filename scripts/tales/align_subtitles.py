@@ -95,7 +95,7 @@ def main():
         exp = sentence.split()
         nxt = (phrases[si + 1]['start'] + args.margin) if si + 1 < len(phrases) \
             else stream[-1]['end'] + 1.0
-        win = [w for w in stream if cursor - 0.30 <= w['start'] < nxt]
+        win = [w for w in stream if min(cursor, phrases[si]["start"] + 0.3) - 0.30 <= w["start"] < nxt]
         assert win, 'no words in window for sentence %d' % (si + 1)
         sm = difflib.SequenceMatcher(a=[norm(t) for t in exp],
                                      b=[norm(w['word']) for w in win], autojunk=False)
@@ -106,6 +106,17 @@ def main():
             else:
                 pairs += [(a0 + k, b0 + k) for k in range(min(a1 - a0, b1 - b0))]
         times = {ai: (win[bi]['start'], win[bi]['end']) for ai, bi in pairs}
+        if len(times) < 0.5 * len(exp):
+            # Whisper rate cette phrase alors que l'audio est present (phrases.json): repli sur le timing connu
+            p0, d0 = phrases[si]['start'], phrases[si]['duration']
+            tot = sum(len(t) + 1 for t in exp)
+            acc = 0
+            times = {}
+            for i, t in enumerate(exp):
+                a = p0 + d0 * acc / tot
+                acc += len(t) + 1
+                times[i] = (a, p0 + d0 * acc / tot)
+            print('sent %d: whisper miss, repli sur le timing de phrase (%.2f s)' % (si + 1, d0))
         first_heard = min(times, default=10**9)
         assert first_heard <= 1, (
             'sentence %d starts in the text but not in the audio - regenerate '

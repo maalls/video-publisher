@@ -46,7 +46,7 @@ def texts(c):
     pub, mu = c['publication'], c['music']
     footer = ('Images animées et narration créées avec l\'aide de l\'intelligence artificielle.\n\n'
               'Musique : "%s" de %s (incompetech.com).\n'
-              'Licence Creative Commons Attribution 4.0 : https://creativecommons.org/licenses/by/4.0/\n'
+              'Licence Creative Commons Attribution 3.0 : https://creativecommons.org/licenses/by/3.0/\n'
               'Musique raccourcie, volume ajusté et fondus ajoutés pour cette vidéo.' % (mu['title'], mu['artist']))
     caption = '%s\n\n%s\n\n%s\n\n%s' % (pub['caption'], 'Un nouveau conte chaque jour : suis-nous pour ne pas le manquer !',
                                        pub['hashtags'], footer)
