@@ -344,7 +344,10 @@ def stage_animations(c, prod, st, dry):
     prod = Path(prod)
     report_file = prod / 'motion-report.json'
     report = json.loads(report_file.read_text()) if report_file.exists() else {}
+    only = [x for x in os.environ.get("LAUNCHER_ONLY_PLANS", "").split(",") if x]
     for i, p, img, an in plan_items(c, st):
+        if only and p["name"] not in only:
+            continue
         remote = '%s-%s.png' % (c['id'], img)
         while True:
             v = st['variants'].get('anim:' + p['name'], 0)

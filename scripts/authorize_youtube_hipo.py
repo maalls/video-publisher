@@ -59,7 +59,7 @@ def main():
     if expected and chans[0][0] != expected: raise SystemExit('la chaine autorisee n\'est pas celle du registre, jeton NON enregistre')
     if target.exists():
         b = S / (target.stem + '-avant-%s.json' % time.strftime('%Y%m%d-%H%M%S')); shutil.copy2(target, b); b.chmod(0o600)
-    target.write_text(creds.to_json(), encoding='utf-8'); os.chmod(target, 0o600)
+    from video_publisher import tokvault; import json as _j; tokvault.write_json(target, _j.loads(creds.to_json()))
     print('jeton enregistre pour', a.account, '; chaine:', chans[0][1], chans[0][0])
     if not expected: print('a faire : renseigner channel_id =', chans[0][0], 'dans youtube-accounts.json apres verification par Malo')
 

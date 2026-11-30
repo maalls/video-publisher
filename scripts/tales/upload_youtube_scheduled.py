@@ -47,7 +47,8 @@ def checked(response):
 
 
 def load_token(path, session):
-    token = json.loads(Path(path).read_text())
+    from video_publisher import tokvault  # jetons chiffres au repos (lit aussi l'ancien clair)
+    token = tokvault.read_json(path)
     expiry = token.get('expiry')
     refresh = not token.get('token')
     if expiry:
@@ -64,7 +65,7 @@ def load_token(path, session):
         token['token'] = updated['access_token']
         if updated.get('refresh_token'): token['refresh_token'] = updated['refresh_token']
         token['expiry'] = (datetime.now(timezone.utc) + timedelta(seconds=int(updated['expires_in']))).isoformat().replace('+00:00', 'Z')
-        private_json(path, token)
+        tokvault.write_json(path, token)
     return token
 
 
