@@ -3,7 +3,7 @@ A lancer apres ytwh_update.py. Le dernier jour dispo est en general J-2 ou J-3 (
 import csv
 from datetime import date, timedelta
 f = "/home/instinct/suivi-tabac/heures-yt.csv"
-H = {r["date"]: float(r["h_videos"]) + float(r["h_shorts"]) for r in csv.DictReader(open(f))}
+H = {r["date"]: float(r["h_videos"]) for r in csv.DictReader(open(f))}   # videos longues seulement: les heures des Shorts ne comptent pas pour les 4 000 h
 START = "2026-01-15"; GOAL = 4000.0; END = date(2027, 1, 15)
 last = max(H); tot = sum(v for k, v in H.items() if k >= START)
 left = GOAL - tot; days = (END - date.fromisoformat(last)).days

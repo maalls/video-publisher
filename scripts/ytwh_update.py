@@ -11,10 +11,15 @@ tok = json.loads(urllib.request.urlopen(urllib.request.Request("https://oauth2.g
 end = date.today() - timedelta(days=1); start = end - timedelta(days=364)
 q = urllib.request.Request("https://youtubeanalytics.googleapis.com/v2/reports?" + urllib.parse.urlencode({"ids": "channel==MINE", "startDate": start.isoformat(), "endDate": end.isoformat(), "metrics": "estimatedMinutesWatched,views", "dimensions": "day,creatorContentType", "sort": "day"}), headers={"Authorization": "Bearer " + tok})
 rows = json.loads(urllib.request.urlopen(q, timeout=40).read()).get("rows", [])
-K = {"VIDEO_ON_DEMAND": 0, "SHORTS": 1, "LIVE_STREAM": 2}
+# creatorContentType comes back in camelCase (videoOnDemand, shorts, liveStream, story): match without case or underscores.
+# An unknown type must never fall into the long-video column (it used to, and Shorts were counted as long videos).
+K = {"videoondemand": 0, "shorts": 1, "livestream": 2}
 new = {}
 for d, ty, mn, v in rows:
-    x = new.setdefault(d, [0, 0, 0, 0]); x[K.get(ty, 0)] += mn; x[3] += v
+    x = new.setdefault(d, [0, 0, 0, 0]); x[3] += v
+    k = K.get(ty.replace("_", "").lower())
+    if k is None: print("type ignore (ni video longue, ni Shorts, ni live):", ty, mn); continue
+    x[k] += mn
 f = S + "heures-yt.csv"; old = {}
 if os.path.exists(f):
     for r in csv.DictReader(open(f)): old[r["date"]] = [int(r["min_videos"]), int(r["min_shorts"]), int(r["min_live"]), int(r["vues"])]
