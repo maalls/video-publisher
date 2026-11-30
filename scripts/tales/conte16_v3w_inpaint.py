@@ -6,7 +6,7 @@ import launcher as L, comfy_client as cc
 label, prev, maskf = sys.argv[1], sys.argv[2], sys.argv[3]
 seeds = [int(x) for x in sys.argv[4:]]
 cid = 'conte16-navet-geant'
-T = Path('/home/instinct/v3test')
+T = Path('/home/instinct/video-publisher/var/project/tales/productions/conte16-navet-geant/v3test')
 ref = '%s-v3w-inp-%s.png' % (cid, label); mk = '%s-v3w-inpmask-%s.png' % (cid, label)
 cc.upload(Path(prev), ref); cc.upload(Path(maskf), mk)
 txt = ('Edit Image 1. Repaint only the masked area at the base of the giant turnip: the turnip is rooted in flat cultivated soil, '
