@@ -27,7 +27,7 @@ else:
     cc.upload(Path(prev), '%s-v3test-prev.png' % cid)
     txt = ('Image 1 is a wide storybook scene. Image 2 is %s Keep Image 1 EXACTLY unchanged: same garden, same framing, same turnip on the left, same existing characters in the same positions and poses. '
            'Currently there are %s and nobody else. ADD exactly ONE new person: %s (Image 2), placed directly behind %s on his or her right side, holding that person by the waist with both arms and leaning back to pull, facing left. '
-           'After the change there must be exactly %s humans in total, all in one single line, and every existing character must still be visible. Same hand-drawn watercolor style. There is still only ONE tuft of leaves (the planted turnip one), nobody holds a separate bunch of leaves, and only ONE turnip. No text.') % (ids(k), existing, desc, behind, total)
+           'After the change there must be exactly %s humans in total, all in one single line, and every existing character must still be visible. Same hand-drawn watercolor style. There is still only ONE tuft of leaves (the planted turnip one), nobody holds a separate bunch of leaves, and only ONE turnip. No text.' + (' The picture has an empty cream margin on the right and at the top: extend the garden, sky, fence and field into it and put the new person in the right part, so all three humans are fully visible, the grandmother stays between the old peasant and the girl.' if name == 'p09' else '')) % (ids(k), existing, desc, behind, total)
     refs = ['%s-v3test-prev.png' % cid, ref(k)]
 for sd in seeds:
     t = time.time()
