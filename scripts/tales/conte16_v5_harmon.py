@@ -10,7 +10,7 @@ CID = 'conte16-navet-geant'
 OUT = L.COMFY_OUT / 'contes' / CID
 T = Path('/home/instinct/video-publisher/var/project/tales/productions/conte16-navet-geant/v3test')
 SEEDS = [771201, 771202]
-CHOICES = {}  # a remplir apres inspection, ex {'p05': 771101, ...}
+CHOICES = {'p05': 771102, 'p08': 771101, 'p15': 771101, 'p18': 771101, 'p19': 771101}
 
 TXT = ('Edit Image 1. Harmonize it into one coherent hand-drawn watercolor storybook illustration: '
        'unify the lighting, colors, outlines and paper texture between the characters and the background, '
