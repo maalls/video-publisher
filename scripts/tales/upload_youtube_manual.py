@@ -87,7 +87,13 @@ def run(args, session=None):
     video = args.video.resolve(strict=True)
     if video.suffix.lower() != '.mp4' or video.stat().st_size <= 0: raise ValueError('MP4 required')
     metadata = json.loads(args.metadata.read_text(encoding='utf-8'))
-    if set(metadata) != {'title','description','defaultLanguage','defaultAudioLanguage'}: raise ValueError('Unexpected metadata keys')
+    required = {'title','description','defaultLanguage','defaultAudioLanguage'}
+    allowed = required | {'tags','categoryId'}
+    if not required <= set(metadata) <= allowed: raise ValueError('Unexpected metadata keys')
+    if 'tags' in metadata:
+        if not isinstance(metadata['tags'], list) or not all(isinstance(t, str) and len(t) <= 100 for t in metadata['tags']): raise ValueError('tags must be short strings')
+        if sum(len(t) + 1 for t in metadata['tags']) > 500: raise ValueError('tags over 500 chars total')
+    if 'categoryId' in metadata and not re.fullmatch(r'[0-9]{1,3}', str(metadata['categoryId'])): raise ValueError('categoryId must be numeric')
     if not metadata['title'] or len(metadata['title']) > 100: raise ValueError('Invalid title')
     if len(metadata['description'].encode()) > 5000: raise ValueError('Description too long')
     sha = digest(video)
@@ -108,6 +114,13 @@ def run(args, session=None):
                           'title':actual.get('snippet',{}).get('title'), 'player':actual.get('player')},ensure_ascii=False))
         return existing
     requested = {'privacyStatus':args.visibility,'selfDeclaredMadeForKids':args.made_for_kids == 'yes'}
+    if args.contains_synthetic_media == 'yes': requested['containsSyntheticMedia'] = True
+    if args.publish_at:
+        dt = datetime.fromisoformat(args.publish_at.replace('Z', '+00:00'))
+        if dt.tzinfo is None: raise ValueError('--publish-at needs an offset or Z')
+        if dt <= datetime.now(timezone.utc) + timedelta(minutes=5): raise ValueError('--publish-at must be over 5 minutes ahead')
+        if args.visibility != 'private': raise ValueError('scheduled upload must use --visibility private')
+        requested['publishAt'] = dt.astimezone(timezone.utc).isoformat().replace('+00:00', 'Z')
     plan = {**identity,'sha256':sha,'bytes':video.stat().st_size,'snippet':metadata,'status':requested}
     if not args.upload:
         print(json.dumps({'mode':'preflight-only',**plan},ensure_ascii=False)); return plan
@@ -135,7 +148,12 @@ def run(args, session=None):
     private_json(args.journal, receipt)
     pending.unlink(missing_ok=True)
     actual = read_video(session,result['id']); receipt['actual']=actual
-    receipt['verified'] = (actual.get('status',{}).get('privacyStatus') == args.visibility and
+    if args.publish_at:
+        requested_ok = actual.get('status',{}).get('publishAt','').startswith(requested['publishAt'][:16])
+    else:
+        requested_ok = True
+    receipt['verified'] = (requested_ok and
+                           actual.get('status',{}).get('privacyStatus') == args.visibility and
                            actual.get('status',{}).get('selfDeclaredMadeForKids') == requested['selfDeclaredMadeForKids'] and
                            actual.get('snippet',{}).get('title') == metadata['title'] and
                            actual.get('snippet',{}).get('description') == metadata['description'])
@@ -153,6 +171,8 @@ def main():
     p.add_argument('--journal',required=True,type=Path)
     p.add_argument('--visibility',required=True,choices=['public','private','unlisted'])
     p.add_argument('--made-for-kids',required=True,choices=['yes','no'])
+    p.add_argument('--publish-at',default='')
+    p.add_argument('--contains-synthetic-media',default='no',choices=['yes','no'])
     p.add_argument('--upload',action='store_true')
     try: run(p.parse_args())
     except (ValueError,OSError,KeyError,RuntimeError,requests.RequestException) as e:
