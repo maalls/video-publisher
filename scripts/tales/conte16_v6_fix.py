@@ -27,11 +27,14 @@ def say(m): print(time.strftime('%H:%M:%S'), m, flush=True)
 
 if __name__ == '__main__':
     say('debut v6fix : p05 p08 x2 seeds')
-    for label, ref, txt in JOBS:
+    for label, refpath, txt in JOBS:
+        assert refpath.is_file(), refpath
+        ref = 'conte16-v6fix-%s.png' % label
+        cc.upload(refpath, ref)
         for sd in SEEDS:
             t = time.time()
             wf = L.image_workflow(txt, sd, 'contes/conte16-navet-geant/v6img-%s-s%d' % (label, sd),
-                                  reffile=str(ref))
+                                  [ref], size=(704, 832))
             out = cc.run_one(RECEIPTS / ('v6img-%s-s%d.receipt.json' % (label, sd)), wf,
                              'v6img-%s-s%d' % (label, sd), log=say)
             say('%s s%d fini %ds -> %s' % (label, sd, time.time()-t, out))
