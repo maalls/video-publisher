@@ -1,0 +1,37 @@
+    # ---- recoloration bas des jambes + tete de profil strict ----
+    LUMg = (gen[...,0]*0.3 + gen[...,1]*0.59 + gen[...,2]*0.11)
+    lowy0 = int(min(J['knL'][1], J['knR'][1])*S) + 4
+    lowy1 = int(max(J['anL'][1], J['anR'][1])*S) + 6
+    rows = np.zeros(keep.shape, bool); rows[lowy0:lowy1, :] = True
+    cy = keep & rows & ((gen[...,2] - gen[...,0]) > 25) & ((gen[...,1] - gen[...,0]) > 8) & (LUMg > 70)
+    cy = ndimage.binary_dilation(cy, iterations=1) & keep & rows
+    gl = np.clip(LUMg*0.62 + 8, 0, 255)
+    for ch, k in enumerate((0.97, 1.0, 1.06)):
+        gen[..., ch] = np.where(cy, gl*k, gen[..., ch])
+    if i >= 41:
+        w = min(1.0, (i-41)/5.0)
+        ny = int(J['neck'][1]*S)
+        hm = keep.copy(); hm[ny-1:, :] = False
+        ys, xs = np.where(hm)
+        if len(ys) > 50:
+            gy0, gy1, gx0, gx1 = ys.min(), ys.max(), xs.min(), xs.max()
+            gh = gy1 - gy0 + 1
+            sc = gh / REFH
+            nw, nh_ = max(1, int(REFW*sc)), max(1, int(REFH*sc))
+            rim = REFIMG.resize((nw, nh_), Image.LANCZOS)
+            ram = REFMSK.resize((nw, nh_), Image.LANCZOS)
+            # face (avant) a gauche : aligner le bord gauche du casque + bas sur le cou
+            ox = int(gx0 - 0) ; oy = gy0
+            # centre horizontal sur le centre de la tete generee, decale vers le cou
+            cx = int(J['neck'][0]*S) - int(REFNECKX*sc)
+            ox = cx
+            canvas = np.zeros(keep.shape + (3,)); cm = np.zeros(keep.shape)
+            y2 = min(keep.shape[0], oy+nh_); x2 = min(keep.shape[1], ox+nw)
+            xs0 = max(0, ox)
+            canvas[oy:y2, xs0:x2] = np.array(rim)[:y2-oy, xs0-ox:x2-ox]
+            cm[oy:y2, xs0:x2] = np.array(ram)[:y2-oy, xs0-ox:x2-ox]/255.0
+            # efface la tete generee au-dessus du cou, puis colle
+            oldhead = hm
+            cmw = cm*w
+            gen = gen*(1-cmw[...,None]) + canvas*cmw[...,None]
+            keep = (keep & ~(oldhead & (w>=1.0))) | (cm > 0.5) if w >= 1.0 else (keep | (cm > 0.5))
