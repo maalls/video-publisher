@@ -26,7 +26,7 @@ def pts(t):
 ymin=min(min(pts(t)['anR'][1],pts(t)['anL'][1]) for t in np.linspace(0,dur,40))
 hz0=pts(0)['hipR'][2]
 def world(P):  # Mixamo (X gauche, Y haut, Z devant) -> couloir (x droite, y haut, z profondeur)
-    sg=-1 if os.environ.get('REV') else 1; return {k:np.array([X0-sg*v[0], v[1]-ymin, Z0+sg*(v[2]-j0['Hips'][2])]) for k,v in P.items()}
+    sg=-1 if os.environ.get('REV') else 1; SC=float(os.environ.get('SC',1)); return {k:np.array([X0-sg*v[0]*SC, (v[1]-ymin)*SC, Z0+sg*(v[2]-j0['Hips'][2])*SC]) for k,v in P.items()}
 OPL=[["neck","shR",0],["neck","shL",1],["shR","elR",2],["elR","wrR",3],["shL","elL",4],["elL","wrL",5],["neck","hipR",6],["hipR","knR",7],["knR","anR",8],["neck","hipL",9],["hipL","knL",10],["knL","anL",11],["neck","nose",12],["nose","eyeR",13],["eyeR","earR",14],["nose","eyeL",15],["eyeL","earL",16]]
 LC=[[255,0,0],[255,85,0],[255,170,0],[255,255,0],[170,255,0],[85,255,0],[0,255,0],[0,255,85],[0,255,170],[0,255,255],[0,170,255],[0,85,255],[0,0,255],[85,0,255],[170,0,255],[255,0,255],[255,0,170]]
 CM={'nose':0,'neck':1,'shR':2,'elR':3,'wrR':4,'shL':5,'elL':6,'wrL':7,'hipR':8,'knR':9,'anR':10,'hipL':11,'knL':12,'anL':13,'eyeR':14,'eyeL':15,'earR':16,'earL':16}
@@ -53,4 +53,4 @@ if os.environ.get('CHECK'):
 t0=time.time(); os.makedirs(out+'/ov',exist_ok=True); os.makedirs(out+'/sk',exist_ok=True)
 for n in range(N):
     P=pts(n/FPS*float(os.environ.get('TS',1))); draw(B,P).save('%s/ov/f%03d.png'%(out,n)); draw(None,P).save('%s/sk/f%03d.png'%(out,n))
-print('frames %d en %.1fs ; cycle %.2fs ; pas par cycle %.0f cm ; trajet total %.0f cm'%(N,time.time()-t0,dur,STEP[2],STEP[2]*N/FPS/dur*float(os.environ.get('TS',1))))
+print('frames %d en %.1fs ; cycle %.2fs ; pas par cycle %.0f cm ; trajet total %.0f cm'%(N,time.time()-t0,dur,STEP[2],STEP[2]*N/FPS/dur*float(os.environ.get('TS',1))*float(os.environ.get('SC',1))))
