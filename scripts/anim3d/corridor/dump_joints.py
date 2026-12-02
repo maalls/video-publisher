@@ -1,0 +1,34 @@
+import sys, os, math, json
+sys.path.insert(0,'/home/instinct/video-publisher/scripts/anim3d'); sys.path.insert(0,'/home/instinct/walkcor')
+import numpy as np, skel
+from cam import Cam
+fbx = sys.argv[1]
+N=int(os.environ.get('FRAMES',81)); FPS=float(os.environ.get('FPS',16)); Z0=float(os.environ.get('Z0',430)); X0=float(os.environ.get('X0',-95))
+CAM=Cam(f=1000.,vp=(1450.,490.),Hc=150.)
+m,a=skel.load(fbx); dur=max(c[0][-1] for d in a.values() for c in d.values())
+j0=skel.evaluate(m,a,0.0); j1=skel.evaluate(m,a,dur-1e-4); STEP=(j1['Hips']-j0['Hips'])
+def joints(t):
+    k=math.floor(t/dur); j=skel.evaluate(m,a,t-k*dur); off=STEP*k
+    return {n:v+off for n,v in j.items()}
+def pts(t):
+    j=joints(t); g=lambda n:j[n]
+    head=g('Head'); neck=g('Neck'); u=head-neck; u/=np.linalg.norm(u)
+    l=g('LeftArm')-g('RightArm'); l/=np.linalg.norm(l); fw=np.cross(l,u); fw/=np.linalg.norm(fw)
+    nose=head+u*6+fw*11; eyeR=nose-l*3.3-fw*3+u*3.5; eyeL=nose+l*3.3-fw*3+u*3.5; earR=head-l*7.5+u*3; earL=head+l*7.5+u*3
+    return {'nose':nose,'neck':neck,'shR':g('RightArm'),'shL':g('LeftArm'),'elR':g('RightForeArm'),'elL':g('LeftForeArm'),'wrR':g('RightHand'),'wrL':g('LeftHand'),
+       'hipR':g('RightUpLeg'),'hipL':g('LeftUpLeg'),'knR':g('RightLeg'),'knL':g('LeftLeg'),'anR':g('RightFoot'),'anL':g('LeftFoot'),
+       'eyeR':eyeR,'eyeL':eyeL,'earR':earR,'earL':earL}
+ymin=min(min(pts(t)['anR'][1],pts(t)['anL'][1]) for t in np.linspace(0,dur,40))
+PROG=0.0
+def world(P):
+    sg=-1 if os.environ.get('REV') else 1; SC=float(os.environ.get('SC',1)); XB=X0+(float(os.environ.get('XE',X0))-X0)*PROG
+    return {k:np.array([XB-sg*v[0]*SC, (v[1]-ymin)*SC, Z0+sg*(v[2]-j0['Hips'][2])*SC]) for k,v in P.items()}
+OW,OH=1280,714; K=OW/1600.
+out=[]
+for n in range(N):
+    PROG=n/(N-1); P=pts(n/FPS*float(os.environ.get('TS',1)))
+    Wd=world(P); keys=list(Wd); xy,z=CAM.proj([Wd[k] for k in keys])
+    Q={k:[float(xy[i][0]*K), float(xy[i][1]*K)] for i,k in enumerate(keys)}
+    out.append(Q)
+json.dump(out, open(sys.argv[2],'w'))
+print('dumped', len(out), 'frames')
