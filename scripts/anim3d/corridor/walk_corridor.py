@@ -35,7 +35,7 @@ SS=2; OW,OH=1280,714; K=OW/1600.
 def draw(base, P3):
     Wd=world(P3); keys=list(Wd); xy,z=CAM.proj([Wd[k] for k in keys]); Q={k:xy[i]*K*SS for i,k in enumerate(keys)}
     s=CAM.f/z.mean()*K*SS   # px par cm
-    im=base.resize((OW*SS,OH*SS)) if base is not None else Image.new('RGB',(OW*SS,OH*SS),(48,48,52))
+    im=base.resize((OW*SS,OH*SS)) if base is not None else Image.new('RGB',(OW*SS,OH*SS),(0,0,0) if os.environ.get('BLACK') else (48,48,52))
     d=ImageDraw.Draw(im); w=max(3,int(4.2*s))
     for A,B,i in OPL:
         col=tuple(int(c*.7) for c in LC[i]); d.line([tuple(Q[A]),tuple(Q[B])],fill=col,width=w)
@@ -51,7 +51,11 @@ if os.environ.get('CHECK'):
         draw(B,pts(t)).save('%s/chk%d.png'%(out,n))
     # guides sol
     sys.exit()
+if os.environ.get('REFPTS'):
+    Wd=world(pts(0.0)); ks=list(Wd); xy,z=CAM.proj([Wd[k] for k in ks]); import json
+    top=Wd['nose']+np.array([0,9,0]); tp,_=CAM.proj([top])
+    print(json.dumps({'pts':{k:[round(float(xy[i][0]*K),1),round(float(xy[i][1]*K),1)] for i,k in enumerate(ks)},'headtop':[round(float(tp[0][0]*K),1),round(float(tp[0][1]*K),1)]})); sys.exit()
 t0=time.time(); os.makedirs(out+'/ov',exist_ok=True); os.makedirs(out+'/sk',exist_ok=True)
 for n in range(N):
-    PROG=n/(N-1); P=pts(n/FPS*float(os.environ.get('TS',1))); draw(B,P).save('%s/ov/f%03d.png'%(out,n)); draw(None,P).save('%s/sk/f%03d.png'%(out,n))
+    PROG=n/(N-1); P=pts(n/FPS*float(os.environ.get('TS',1))); (draw(B,P).save('%s/ov/f%03d.png'%(out,n)) if not os.environ.get('BLACK') else None); draw(None,P).save('%s/sk/f%03d.png'%(out,n))
 print('frames %d en %.1fs ; cycle %.2fs ; pas par cycle %.0f cm ; trajet total %.0f cm'%(N,time.time()-t0,dur,STEP[2],STEP[2]*N/FPS/dur*float(os.environ.get('TS',1))*float(os.environ.get('SC',1))))
