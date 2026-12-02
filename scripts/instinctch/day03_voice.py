@@ -15,5 +15,5 @@ TEXT = ("Day three. Today's mission: draw one perfect circle. Attempt one. An eg
         "and still end up with a potato. Then I looked up. The sun was just doing it. "
         "Perfectly. No effort. Day three. Tomorrow, I'll try something easier. I won't.")
 
-gemini_tts.synthesize(TEXT, OUT, voice='Sadaltager', style='warm, slightly amused')
+gemini_tts.synthesize(TEXT, OUT, voice='Sadaltager', style='warm, slightly amused, brisk steady pace')
 print('OK', OUT)
