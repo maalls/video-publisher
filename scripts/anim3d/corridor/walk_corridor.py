@@ -17,7 +17,9 @@ def pts(t):
     j=joints(t); g=lambda n:j[n]
     head=g('Head'); neck=g('Neck'); u=head-neck; u/=np.linalg.norm(u)
     l=g('LeftArm')-g('RightArm'); l/=np.linalg.norm(l); fw=np.cross(l,u); fw/=np.linalg.norm(fw)
-    nose=head+u*6+fw*11; eyeR=nose-l*3.3-fw*3+u*3.5; eyeL=nose+l*3.3-fw*3+u*3.5; earR=head-l*7.5+u*3; earL=head+l*7.5+u*3
+    fwh=fw*np.array([1.,0.,1.]); fwh/=np.linalg.norm(fwh)  # regard horizontal droit devant (Malo 02/12: tete qui regardait en haut)
+    lh=l*np.array([1.,0.,1.]); lh/=np.linalg.norm(lh); uh=np.array([0.,1.,0.])
+    nose=head+fwh*11+uh*6; eyeR=nose-lh*3.3-fwh*3+uh*1.5; eyeL=nose+lh*3.3-fwh*3+uh*1.5; earR=head-lh*7.5+uh*3; earL=head+lh*7.5+uh*3
     P={'nose':nose,'neck':neck,'shR':g('RightArm'),'shL':g('LeftArm'),'elR':g('RightForeArm'),'elL':g('LeftForeArm'),'wrR':g('RightHand'),'wrL':g('LeftHand'),
        'hipR':g('RightUpLeg'),'hipL':g('LeftUpLeg'),'knR':g('RightLeg'),'knL':g('LeftLeg'),'anR':g('RightFoot'),'anL':g('LeftFoot'),
        'eyeR':eyeR,'eyeL':eyeL,'earR':earR,'earL':earL}
