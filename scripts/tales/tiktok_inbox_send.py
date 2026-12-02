@@ -7,10 +7,12 @@ l'ancien defaut secrets/tiktok-pending n'etait pas inscriptible et a fait echoue
 Journal anti-doublon : un journal existant pour ce fichier bloque le renvoi (utiliser --status).
 Lancer depuis var/project/tales avec PYTHONPATH=src.
 """
-import sys, time
+import os, sys, time
 from pathlib import Path
 import video_publisher.tiktok_inbox as t
 
+# cwd independant (cron): les chemins secrets/ et state/ sont relatifs a var/project/tales
+os.chdir(Path(__file__).resolve().parents[2] / "var" / "project" / "tales")
 video = Path(sys.argv[1]).resolve(strict=True)
 t.PENDING_DIR.mkdir(parents=True, exist_ok=True, mode=0o700)
 token = t.load_token('secrets/tiktok-client.json', 'secrets/tiktok-token.json')
