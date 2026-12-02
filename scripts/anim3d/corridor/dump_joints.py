@@ -16,7 +16,7 @@ def pts(t):
     l=g('LeftArm')-g('RightArm'); l/=np.linalg.norm(l); fw=np.cross(l,u); fw/=np.linalg.norm(fw)
     fwh=fw*np.array([1.,0.,1.]); fwh/=np.linalg.norm(fwh)
     lh=l*np.array([1.,0.,1.]); lh/=np.linalg.norm(lh); uh=np.array([0.,1.,0.])
-    nose=head+fwh*11+uh*2.5; eyeR=nose-lh*3.3-fwh*3+uh*3; eyeL=nose+lh*3.3-fwh*3+uh*3; earR=head-lh*7.5+uh*3.5; earL=head+lh*7.5+uh*3.5  # tete legerement penchee vers le bas (Malo: regard trop haut en v3)
+    fc=head+fwh*6; nose=fc+fwh*5+uh*2.5; eyeR=fc-lh*3.3+uh*3; eyeL=fc+lh*3.3+uh*3; earR=fc-fwh*3-lh*7.5+uh*3.5; earL=fc-fwh*3+lh*7.5+uh*3.5  # v7: points de face symetriques autour de fc (Malo 20:19: tete tournait a gauche), penchee vers le bas conservee  # tete legerement penchee vers le bas (Malo: regard trop haut en v3)
     return {'nose':nose,'neck':neck,'shR':g('RightArm'),'shL':g('LeftArm'),'elR':g('RightForeArm'),'elL':g('LeftForeArm'),'wrR':g('RightHand'),'wrL':g('LeftHand'),
        'hipR':g('RightUpLeg'),'hipL':g('LeftUpLeg'),'knR':g('RightLeg'),'knL':g('LeftLeg'),'anR':g('RightFoot'),'anL':g('LeftFoot'),
        'eyeR':eyeR,'eyeL':eyeL,'earR':earR,'earL':earL}
