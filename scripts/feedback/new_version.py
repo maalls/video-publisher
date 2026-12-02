@@ -38,6 +38,6 @@ for p in c['plans']:
          'prompt_image': p.get('image'), 'prompt_anim': p.get('motion'), 'images': [{'label': 'v%d' % n}]}
     if pid in refait: d['refait'] = refait[pid]
     plans.append(d)
-notes = a.notes or ("Version %d : tes retours de la v%d sont integres. Pour chaque plan a revalider tu vois l'ancienne image, ta remarque et ta note vocale, puis la nouvelle image." % (n, prev_n))
+notes = a.notes or ("Tes retours de la v%d sont integres. Pour chaque plan a revalider tu vois l'ancienne image, ta remarque et ta note vocale, puis la nouvelle image." % prev_n)
 json.dump({'id': c['id'], 'titre': c['title'], 'duree': 0.0, 'video': None, 'mode': 'preprod', 'notes': notes, 'plans': plans}, open(F / 'meta.json', 'w'), ensure_ascii=False, indent=1)
 print('v%d' % n, sum(p['etat'] == 'a_revalider' for p in plans), 'a revalider,', sum(p['etat'] == 'valide' for p in plans), 'valides ->', F)
