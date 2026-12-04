@@ -311,13 +311,31 @@ def motion_min(i):
 
 
 def motion_level(c, p):
-    return p.get('motion_level') or c.get('motion_level') or 'lively'
+    # 04/12: defaut 'calm' (le mode 'lively' a fait apparaitre des personnages et zoomer sur les visages, conte 18). 'lively' = opt-in par plan ou par conte.
+    return p.get('motion_level') or c.get('motion_level') or 'calm'
+
+
+CAM_DRIFT = re.compile(r'[,.]?\s*(slow |gentle |smooth )?(camera )?(push-in|pull-out|zoom(s|ing)?( in| out)?|pan(s|ning)?|dolly|tracking shot|camera (moves?|orbits?))\b[^.,]*', re.I)
+
+
+def calm_motion_text(text, p):
+    # retire les mouvements de camera ('push-in', 'zoom', 'pan'...) qui font deriver le cadrage en mode calm
+    t = CAM_DRIFT.sub('', text).strip().rstrip(',')
+    return t if t.endswith('.') else t + '.'
+
+
+def NOBODY(p):
+    # plans sans personnage: interdire toute apparition humaine (conte 18, p12 v2: un homme en bleu apparaissait)
+    img = (p.get('image') or '').lower()
+    if 'no person' in img or 'no people' in img or 'no human' in img:
+        return ' Only the subjects already in the picture. No person, no human at any moment, nobody walks in. The framing never changes.'
+    return ' The framing never changes, nobody new appears, nobody turns toward the camera.'
 
 
 def anim_prompt(c, p, boost=False):
     # 'calm' = ancien comportement (camera fixe, geste minuscule); 'lively' (defaut) = mouvement franc
     if motion_level(c, p) == 'calm':
-        return p['motion'] + KEEP
+        return calm_motion_text(p['motion'], p) + KEEP + NOBODY(p)
     return p['motion'] + MOVE + (MOVE_BOOST if boost else '')
 
 
@@ -340,6 +358,30 @@ def anim_clip_path(outputs):
     return COMFY_OUT / im[0].get('subfolder', '') / im[0]['filename']
 
 
+def drift_sheet(prod, an, clip):
+    # controle de derive: 4 images (20/50/80/99 %) par clip dans <prod>/clips-check/<an>.png, a relire AVANT le montage
+    try:
+        if not clip or not Path(clip).exists():
+            return
+        out = Path(prod) / 'clips-check'
+        out.mkdir(exist_ok=True)
+        d = float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', str(clip)],
+                                 capture_output=True, text=True, timeout=60).stdout.strip() or 5)
+        frames = []
+        for pc in (20, 50, 80, 99):
+            f = out / ('%s-%d.png' % (an, pc))
+            subprocess.run(['ffmpeg', '-v', 'error', '-y', '-ss', '%.2f' % (d * pc / 100), '-i', str(clip), '-frames:v', '1',
+                            '-vf', 'scale=260:-1', str(f)], timeout=60)
+            frames.append(f)
+        subprocess.run(['ffmpeg', '-v', 'error', '-y'] + sum([['-i', str(f)] for f in frames], []) +
+                       ['-filter_complex', 'hstack=inputs=4', '-frames:v', '1', str(out / (an + '.png'))], timeout=60)
+        for f in frames:
+            f.unlink(missing_ok=True)
+        say('controle derive: %s' % (out / (an + '.png')))
+    except Exception as e:
+        say('controle derive impossible (%s)' % e)
+
+
 def stage_animations(c, prod, st, dry):
     prod = Path(prod)
     report_file = prod / 'motion-report.json'
@@ -360,9 +402,10 @@ def stage_animations(c, prod, st, dry):
                 break
             cc.upload(image_file(c, img), remote)
             outs = timed('plan:anim-' + an, cc.run_one, prod / ('anim-' + an + '.receipt.json'), wf, 'anim-' + an, log=say)
+            clip = anim_clip_path(outs)
+            drift_sheet(prod, an, clip)
             if motion_level(c, p) == 'calm':
                 break
-            clip = anim_clip_path(outs)
             m = clip_motion(clip) if clip and clip.exists() else None
             if m is None:
                 say('plan %s: clip introuvable pour mesurer le mouvement (%s)' % (p['name'], clip))
