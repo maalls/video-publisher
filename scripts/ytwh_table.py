@@ -5,7 +5,7 @@ Besoin de matplotlib. Pour chaque jour D: cumul depuis le 15/01/2026 inclus D, e
 import csv, sys
 from datetime import date, timedelta
 import matplotlib; matplotlib.use("Agg")
-import matplotlib.pyplot as plt
+import matplotlib.pyplot as plt, matplotlib.dates
 f = sys.argv[1] if len(sys.argv) > 1 else "/home/instinct/suivi-tabac/heures-yt.csv"
 out = sys.argv[2] if len(sys.argv) > 2 else "."
 N = int(sys.argv[3]) if len(sys.argv) > 3 else 30
@@ -35,23 +35,21 @@ d = last + timedelta(days=1)
 while d <= today:
     pend.append(d); d += timedelta(days=1)
 for d in pend: rows.append((d, None, None, None, True))
-# graphe
-fig, ax = plt.subplots(2, 1, figsize=(7, 8), sharex=True)
+# graphe: un seul line chart (memes unites h/jour, meme axe)
 dd = [r for r in rows if not r[4]]
 x = [r[0] for r in dd]
-ax[0].bar(x, [r[1] for r in dd], color="#3b82f6"); ax[0].set_title("Heures de visionnage par jour (API, hors Shorts)", fontsize=12)
-ax[0].set_ylabel("h / jour"); ax[0].grid(alpha=.3)
-ax[1].plot(x, [r[3] for r in dd], color="#dc2626", marker="o", ms=3); ax[1].set_title("Heures/jour necessaires pour 4000 h au 15/01/2027", fontsize=12)
-ax[1].set_ylabel("h / jour"); ax[1].grid(alpha=.3)
-for p in pend:
-    for a in ax: a.axvspan(p - timedelta(hours=12), p + timedelta(hours=12), color="#fbbf24", alpha=.35)
-ax[1].text(0.01, 0.95, "zone jaune: jours pas encore dispo (retard API)" if pend else "", transform=ax[1].transAxes, fontsize=9, va="top")
-for k, col, mk, lab in (("L", "#16a34a", "^", "Video longue publiee"), ("S", "#f97316", "D", "Short publie")):
+fig, ax = plt.subplots(figsize=(7, 5.5))
+ax.plot(x, [r[1] for r in dd], color="#2563eb", lw=2, label="Heures de visionnage du jour")
+ax.plot(x, [r[3] for r in dd], color="#dc2626", lw=2, ls="--", label="h/jour necessaires (4000 h au 15/01/2027)")
+for p in pend: ax.axvspan(p - timedelta(hours=12), p + timedelta(hours=12), color="#fbbf24", alpha=.4)
+hv = {r[0]: r[1] for r in dd}
+for k, col, mk, lab, off in (("L", "#16a34a", "^", "Video longue publiee", 0), ("S", "#f97316", "D", "Short publie", 0)):
     xs = [d for d in P if any(o["kind"] == k for o in P[d]) and d >= rows[0][0]]
-    ys = [-0.045 * ax[0].get_ylim()[1] if k == "L" else -0.09 * ax[0].get_ylim()[1] for d in xs]
-    ax[0].scatter(xs, ys, c=col, marker=mk, s=60, label=lab, clip_on=False, zorder=5)
-ax[0].legend(loc="upper left", fontsize=9)
-fig.autofmt_xdate(); fig.tight_layout(); fig.savefig(out + "/ytwh-graphe.png", dpi=110); plt.close(fig)
+    ax.scatter(xs, [hv.get(d, 0.0) for d in xs], c=col, marker=mk, s=110, edgecolor="white", linewidth=1, label=lab, zorder=5)
+ax.set_title("Nantomas: heures/jour, besoin et publications" + ("\n(jaune: jours pas encore dispo, retard API)" if pend else ""), fontsize=11)
+ax.set_ylabel("heures par jour"); ax.grid(alpha=.3); ax.legend(loc="upper left", fontsize=8)
+ax.xaxis.set_major_formatter(matplotlib.dates.DateFormatter("%d/%m")); ax.xaxis.set_major_locator(matplotlib.dates.DayLocator(interval=3))
+fig.autofmt_xdate(); fig.tight_layout(); fig.savefig(out + "/ytwh-graphe.png", dpi=120); plt.close(fig)
 # tableau
 n = len(rows); fig = plt.figure(figsize=(8, 0.34 * (n + 3)))
 ax = fig.add_axes([0, 0, 1, 1]); ax.axis("off")
