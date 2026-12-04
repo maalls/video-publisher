@@ -320,7 +320,7 @@ CAM_DRIFT = re.compile(r'[,.]?\s*(camera )?(slowly |gently |smoothly |slow |gent
 
 def calm_motion_text(text, p):
     # retire les mouvements de camera ('push-in', 'zoom', 'pan'...) qui font deriver le cadrage en mode calm
-    t = CAM_DRIFT.sub('', text).strip().rstrip(',')
+    t = CAM_DRIFT.sub('', text).strip().strip('.,; ')
     return t if t.endswith('.') else t + '.'
 
 
