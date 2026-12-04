@@ -315,7 +315,7 @@ def motion_level(c, p):
     return p.get('motion_level') or c.get('motion_level') or 'calm'
 
 
-CAM_DRIFT = re.compile(r'[,.]?\s*(slow |gentle |smooth )?(camera )?(push-in|pull-out|zoom(s|ing)?( in| out)?|pan(s|ning)?|dolly|tracking shot|camera (moves?|orbits?))\b[^.,]*', re.I)
+CAM_DRIFT = re.compile(r'[,.]?\s*(camera )?(slowly |gently |smoothly |slow |gentle |smooth )?(camera )?(push-in|pull-out|zoom(s|ing)?( in| out)?|pan(s|ning)?|dolly|tracking shot|camera (moves?|orbits?))\b[^.,]*', re.I)
 
 
 def calm_motion_text(text, p):

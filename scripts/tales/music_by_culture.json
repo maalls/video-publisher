@@ -104,6 +104,22 @@
     "Folk Round"
    ],
    "note": "folk medieval, evoque (non traditionnel)"
+  },
+  {
+   "culture": "Afrique de l'Ouest (Senegal, Niger, Mali)",
+   "keywords": [
+    "senegal",
+    "sénégal",
+    "niger",
+    "wolof",
+    "peul",
+    "zeltner",
+    "afrique de l'ouest"
+   ],
+   "tracks": [
+    "Digya"
+   ],
+   "note": "marimba et percussions, evoque (non traditionnel)"
   }
  ],
  "allowed_licenses": [
@@ -243,6 +259,18 @@
    "license_url": "https://creativecommons.org/licenses/by/3.0/",
    "source_url": "https://commons.wikimedia.org/wiki/File:Ibn_Al-Noor_(ISRC_USUAN1100706).mp3",
    "verified": "2026-11-29 (fiche Commons, API extmetadata LicenseShortName = CC BY 3.0)"
+  },
+  {
+   "title": "Digya",
+   "artist": "Kevin MacLeod",
+   "credit_site": "incompetech.com",
+   "country": "Afrique de l'Ouest (Ghana, evoque)",
+   "era_evoked": "traditionnel evoque, marimba et percussions",
+   "authentic_traditional": false,
+   "license": "CC BY 3.0",
+   "license_url": "https://creativecommons.org/licenses/by/3.0/",
+   "source_url": "https://commons.wikimedia.org/wiki/File:Digya_(ISRC_USUAN1200080).mp3",
+   "verified": "2026-12-02 (fiche Commons, API extmetadata LicenseShortName = CC BY 3.0)"
   }
  ]
 }
