@@ -2,6 +2,23 @@
  "_doc": "Regle pipeline (Malo, 2026-11-29): la musique est choisie selon le pays/la culture du conte, si possible proche de son epoque ou qui l'evoque. Licences autorisees: CC BY (toute version), CC0, domaine public. Jamais CC BY-SA/NC/ND. Chaque piste utilisee DOIT figurer dans 'catalog' avec licence exacte et source_url verifiees (fiche Commons); sinon R9 echoue et la publication refuse. Le credit des legendes est genere depuis ces champs. 'authentic_traditional': false = composition moderne qui evoque la culture. Pour une piste nouvelle: verifier la licence sur la page source, l'ajouter au catalog puis a la regle de sa culture. Regle de variete (Malo, 2026-11-29): ne pas reutiliser une piste deja employee par un autre conte quand une piste moins utilisee existe pour la meme culture (coherence R9).",
  "rules": [
   {
+   "culture": "Finlande / Carelie (Kalevala)",
+   "keywords": [
+    "finlande",
+    "finlandais",
+    "kalevala",
+    "carelie",
+    "caralie",
+    "sampo",
+    "vainam",
+    "väinäm"
+   ],
+   "tracks": [
+    "5-string kantele soundscape"
+   ],
+   "note": "kantele, instrument de Vainamoinen. Regle de Malo: la musique doit venir de la culture du conte."
+  },
+  {
    "culture": "nordique (Norvege, Danemark, Scandinavie)",
    "keywords": [
     "norv",
@@ -271,6 +288,18 @@
    "license_url": "https://creativecommons.org/licenses/by/3.0/",
    "source_url": "https://commons.wikimedia.org/wiki/File:Digya_(ISRC_USUAN1200080).mp3",
    "verified": "2026-12-02 (fiche Commons, API extmetadata LicenseShortName = CC BY 3.0)"
+  },
+  {
+   "title": "5-string kantele soundscape",
+   "artist": "Aanimaisema-tiimi",
+   "credit_site": "Freesound / archive.org",
+   "country": "Finlande",
+   "era_evoked": "kantele finlandais (instrument du Kalevala), ambiance",
+   "authentic_traditional": false,
+   "license": "CC0 1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source_url": "https://archive.org/details/724388-aanimaisema-tiimi-5-string-kantele-soundscape-fx",
+   "verified": "2026-12-05 (metadonnees archive.org licenseurl = CC0 1.0 ; page Freesound du meme auteur: dedicace CC0)"
   }
  ]
 }

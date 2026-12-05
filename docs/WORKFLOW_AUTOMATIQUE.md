@@ -167,6 +167,23 @@ taille et son empreinte sha256, et la preuve du feu vert (qui l'a donné, quand)
 Toute modification du fichier après coup change l'empreinte et bloque la
 publication.
 
+## Règle permanente : la musique vient de la culture du conte
+
+Règle de Malo (rappelée le 2026-12-05) : la musique d'un conte doit être liée à sa
+culture (pays, instrument, époque évoquée), jamais une piste générique. Mise en œuvre :
+
+- `scripts/tales/music_by_culture.json` : `rules` (mots-clés de l'origine -> pistes
+  autorisées pour cette culture) et `catalog` (licence exacte, source vérifiée).
+  Les règles sont lues dans l'ordre, la première qui correspond s'applique : mettre
+  les règles précises (ex. Finlande/Kalevala, kantele) AVANT les règles larges (nordique).
+- `coherence.py` (contrôle R9, bloquant avant tout calcul) : la piste doit être celle
+  prévue pour la culture, être au catalogue, avoir une licence CC BY / CC0 / domaine
+  public (jamais -SA/-NC/-ND), et ne pas être réutilisée si une piste moins utilisée existe.
+- Nouvelle culture sans piste : chercher une piste libre, vérifier la licence sur la
+  page source, l'ajouter au `catalog` puis à une règle, AVANT de lancer le conte.
+- Le crédit et la licence sont ajoutés automatiquement aux légendes à la publication.
+- Conte20 (Finlande) : "5-string kantele soundscape" (Aanimaisema-tiimi, CC0 1.0).
+
 ## Étape 12 : publication (`publish_conte.py`)
 
 Sans `--execute`, le programme affiche seulement un plan : plateformes, heure, texte

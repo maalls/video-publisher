@@ -295,8 +295,12 @@ def stage_images(c, prod, st, dry):
     prod = Path(prod)
     for i, p, img, _ in plan_items(c, st):
         v = st['variants'].get('img:' + p['name'], 0)
-        keys = p.get('refs') or [p['ref']]  # 'refs': plusieurs personnages dans la meme image (3 max)
-        if len(keys) == 1:
+        keys = p.get('refs')
+        if keys is None:
+            keys = [p['ref']] if p.get('ref') else []  # 'refs': plusieurs personnages (3 max) ; [] = sans reference personnage
+        if len(keys) == 0:
+            text = c['style'] + ' ' + p['image']
+        elif len(keys) == 1:
             text = ref_text(c, keys[0]) + c['style'] + ' ' + p['image']
         else:
             ids = ' '.join('Image %d is %s' % (n, next(x for x in c['references'] if x['key'] == k)['identity']) for n, k in enumerate(keys, 1))
@@ -546,7 +550,19 @@ def cmd_run(prod, version, dry, only, redo):
             st['variants'][kind + ':' + name] = st['variants'].get(kind + ':' + name, 0) + 1
         save_state(prod, st)
         say('plan %s: nouvelle variante (images et animation)' % name)
-    todo = [s for s in STAGES if not only or s in only]
+    if only:
+        todo = [s for s in STAGES if s in only]
+    else:
+        # reprise sur etat: ne pas rejouer les etapes deja horodatees
+        todo = [s for s in STAGES if s not in st['stages']]
+        if redo:
+            for s in ('images', 'animations', 'montage'):
+                if s not in todo:
+                    todo.append(s)
+            todo.sort(key=STAGES.index)
+        skipped = [s for s in STAGES if s != 'check' and s not in todo]
+        if skipped:
+            say('reprise sur etat: etapes deja faites sautees: %s' % ', '.join(skipped))
     master = None
     for s in todo:
         if s == 'check':
