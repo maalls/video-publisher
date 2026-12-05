@@ -20,7 +20,7 @@ class MusicCatalogTests(unittest.TestCase):
         self.assertTrue(data['catalog'])
         for t in data['catalog']:
             self.assertEqual(mc.problems(t['title'], data), [], t['title'])
-            self.assertTrue(t['source_url'].startswith('https://commons.wikimedia.org/wiki/File:'), t['title'])
+            self.assertTrue(t['source_url'].startswith(('https://commons.wikimedia.org/wiki/File:', 'https://archive.org/details/')), t['title'])
 
     def test_every_rule_track_is_in_catalog(self):
         data = mc.load()

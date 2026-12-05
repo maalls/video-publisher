@@ -256,12 +256,15 @@ class MotionRulesTest(unittest.TestCase):
         self.assertEqual(launcher.motion_min(launcher.FIRST_PLANS + 1), launcher.MOTION_MIN)
         self.assertGreater(launcher.MOTION_MIN_FIRST, launcher.MOTION_MIN)
 
-    def test_lively_is_default_and_has_no_static_camera(self):
+    def test_calm_is_default_and_lively_is_opt_in(self):
+        # 04/12 (retours conte 18): defaut 'calm'; 'lively' = opt-in par plan ou par conte
         t = launcher.anim_prompt({}, self.P)
-        self.assertNotIn('Camera still', t)
-        self.assertIn('camera push-in', t)
-        self.assertNotIn(launcher.MOVE_BOOST, t)
-        self.assertIn(launcher.MOVE_BOOST, launcher.anim_prompt({}, self.P, boost=True))
+        self.assertIn('Camera still', t)
+        t2 = launcher.anim_prompt({'motion_level': 'lively'}, self.P)
+        self.assertNotIn('Camera still', t2)
+        self.assertIn('camera push-in', t2)
+        self.assertNotIn(launcher.MOVE_BOOST, t2)
+        self.assertIn(launcher.MOVE_BOOST, launcher.anim_prompt({'motion_level': 'lively'}, self.P, boost=True))
 
     def test_calm_keeps_old_prompt(self):
         self.assertIn('Camera still', launcher.anim_prompt({'motion_level': 'calm'}, self.P))
