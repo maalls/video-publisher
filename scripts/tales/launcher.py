@@ -109,6 +109,15 @@ def validate(c, prod):
     for k in ('title', 'youtube_description', 'caption', 'hashtags'):
         if k not in c['publication']:
             err.append('publication.%s manquant' % k)
+    # ---- anti-doublon : meme conte deja present dans une production soeur non annulee
+    try:
+        import doublons_lib
+        for d in doublons_lib.doublons(c.get('title'), c.get('origin'),
+                                       [r.get('key', '') for r in c['references']], prod, exclude=prod,
+                                       segments=c['narration'].get('segments')):
+            err.append('doublon: ' + d)
+    except Exception as e:
+        err.append('anti-doublon inverifiable: %s' % e)
     return err
 
 
