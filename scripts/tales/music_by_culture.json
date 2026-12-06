@@ -123,6 +123,16 @@
    "note": "folk medieval, evoque (non traditionnel)"
   },
   {
+   "culture": "Nigeria (Yoruba)",
+   "keywords": [
+    "yoruba",
+    "nigeria"
+   ],
+   "tracks": [
+    "Allada"
+   ]
+  },
+  {
    "culture": "Afrique de l'Ouest (Senegal, Niger, Mali)",
    "keywords": [
     "senegal",
@@ -137,6 +147,59 @@
     "Digya"
    ],
    "note": "marimba et percussions, evoque (non traditionnel)"
+  },
+  {
+   "culture": "Indonésie (Java, Sumatra)",
+   "keywords": [
+    "indonesie",
+    "sumatra",
+    "java",
+    "batak",
+    "toba",
+    "samosir",
+    "gamelan",
+    "gending"
+   ],
+   "tracks": [
+    "Kijing Miring : Gending Jawa",
+    "Rebab ing Borobudur"
+   ],
+   "note": "CC0 verifiee, gending javanais traditionnel, 3min37"
+  },
+  {
+   "culture": "Pérou et Bolivie (Quechua, Andes)",
+   "keywords": [
+    "pérou",
+    "perou",
+    "péruvien",
+    "bolivie",
+    "quechua",
+    "andes",
+    "andin",
+    "inca",
+    "aymara",
+    "condor"
+   ],
+   "tracks": [
+    "Serranita (huaynito, 1913)"
+   ],
+   "note": "quenas (flutes andines) et huayno, genre quechua traditionnel. Regle de Malo: la musique doit venir de la culture du conte."
+  },
+  {
+   "culture": "Brésil (Amazonie, guarani)",
+   "keywords": [
+    "brésil",
+    "bresil",
+    "brésilien",
+    "amazon",
+    "guarani",
+    "curupira",
+    "capoeira"
+   ],
+   "tracks": [
+    "Iúna"
+   ],
+   "note": "berimbau, instrument emblématique du Brésil. Regle de Malo: la musique doit venir de la culture du conte, et son ambiance doit coller au ton du conte."
   }
  ],
  "allowed_licenses": [
@@ -300,6 +363,66 @@
    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
    "source_url": "https://archive.org/details/724388-aanimaisema-tiimi-5-string-kantele-soundscape-fx",
    "verified": "2026-12-05 (metadonnees archive.org licenseurl = CC0 1.0 ; page Freesound du meme auteur: dedicace CC0)"
+  },
+  {
+   "title": "Kijing Miring : Gending Jawa",
+   "artist": "Omwidy",
+   "credit_site": "archive.org",
+   "country": "Indonésie (Java)",
+   "era_evoked": "gending javanais traditionnel (angklung et kompang)",
+   "authentic_traditional": true,
+   "license": "CC0 1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source_url": "https://archive.org/details/KijingMiringGendingJawa",
+   "verified": "2026-12-05 (metadonnees archive.org: licenseurl = publicdomain/zero/1.0, uploader Omwidy, description \"Javanese Traditional Music\")"
+  },
+  {
+   "title": "Serranita (huaynito, 1913)",
+   "artist": "Escobedo y Núñez",
+   "credit_site": "Wikimedia Commons",
+   "country": "Pérou (Arequipa)",
+   "era_evoked": "huaynito traditionnel de 1913, duo de quenas avec guitare",
+   "authentic_traditional": true,
+   "license": "domaine public",
+   "license_url": "https://commons.wikimedia.org/wiki/File:Serranita_-_Huaynito_-_Escobedo_y_N%C3%BA%C3%B1ez_-_Lima_22_Septiembre_1913.ogg",
+   "source_url": "https://commons.wikimedia.org/wiki/File:Serranita_-_Huaynito_-_Escobedo_y_N%C3%BA%C3%B1ez_-_Lima_22_Septiembre_1913.ogg",
+   "verified": "2026-12-05 (page Commons: public domain pays d origine + US car publie avant le 01/01/1931, enregistrement Victor 65826-A, Lima 1913; aucune mention non-commercial)"
+  },
+  {
+   "title": "Rebab ing Borobudur",
+   "artist": "RTB45",
+   "credit_site": "Wikimedia Commons",
+   "country": "Indonésie (Java)",
+   "era_evoked": "chant traditionnel javanais joue au rebab solo, enregistre en 2014 dans un village pres de Borobudur",
+   "authentic_traditional": true,
+   "license": "CC BY 4.0",
+   "license_url": "https://creativecommons.org/licenses/by/4.0/",
+   "source_url": "https://commons.wikimedia.org/wiki/File:Rebab_ing_Borobudur.ogg",
+   "verified": "2026-12-05 (API Commons extmetadata: LicenseShortName CC BY 4.0, License cc-by-4.0, aucune restriction; ambiance douce et melancolique, choisie sur retour de Malo: le gending sonnait trop guerrier pour une histoire d amour)"
+  },
+  {
+   "title": "Iúna",
+   "artist": "Djino (Mestre Tucano Preto)",
+   "credit_site": "Wikimedia Commons",
+   "country": "Brésil",
+   "era_evoked": "toque de capoeira iúna joué par 3 berimbaus, enregistré en 2008",
+   "authentic_traditional": true,
+   "license": "domaine public",
+   "license_url": "https://commons.wikimedia.org/wiki/File:I%C3%BAna.ogg",
+   "source_url": "https://commons.wikimedia.org/wiki/File:I%C3%BAna.ogg",
+   "verified": "2026-12-06 (page Commons: le détenteur Djino place l'œuvre dans le domaine public mondial; aucune mention non-commercial; ambiance berimbau ludique et rythmée, assortie au ton farceur du conte)"
+  },
+  {
+   "title": "Allada",
+   "artist": "Kevin MacLeod",
+   "credit_site": "incompetech.com",
+   "country": "Afrique de l Ouest (Nigeria / Benin, evoque ; Allada = royaume historique yoruba)",
+   "era_evoked": "rythme ouest-africain, marimbas et solo de djembe",
+   "authentic_traditional": false,
+   "license": "CC BY 3.0",
+   "license_url": "https://creativecommons.org/licenses/by/3.0/",
+   "source_url": "https://commons.wikimedia.org/wiki/File:Allada_(ISRC_USUAN1500001).mp3",
+   "verified": "2026-12-06 (API Commons extmetadata LicenseShortName = CC BY 3.0)"
   }
  ]
 }
