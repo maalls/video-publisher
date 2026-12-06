@@ -19,7 +19,7 @@ html,body{margin:0;height:100%;font:14px system-ui,sans-serif;background:#cfe3ee
 </style></head><body>
 <div id="map"></div>
 <div id="big"></div>
-<div id="leg"><span class="sw" style="background:#b03a2e"></span>Guerre<br><span class="sw" style="background:#d98e04"></span>Bataille<br><span class="sw" style="background:#8e44ad"></span>Frappe a&eacute;rienne<br><span class="sw" style="background:#2980b9"></span>Op&eacute;ration militaire<br><span class="sw" style="background:#16a085"></span>Conflit arm&eacute;<br><span style="font-size:11px;color:#444">Pays color&eacute; = impliqu&eacute;, couleur du type le plus fort</span><br><span style="font-size:11px;color:#444">Taille du rond = morts connus (&eacute;chelle log) ; sinon taille de base (guerre &gt; bataille)</span></div>
+<div id="leg"><span class="sw" style="background:#b03a2e"></span>Guerre<br><span class="sw" style="background:#d98e04"></span>Bataille<br><span class="sw" style="background:#8e44ad"></span>Frappe a&eacute;rienne<br><span class="sw" style="background:#2980b9"></span>Op&eacute;ration militaire<br><span class="sw" style="background:#16a085"></span>Conflit arm&eacute;<br><span style="font-size:11px;color:#444">Pays color&eacute;s = un conflit par couleur (m&ecirc;me couleur = m&ecirc;me conflit) ; la couleur des ronds = le type</span><br><span style="font-size:11px;color:#444">Taille du rond = morts connus (&eacute;chelle log) ; sinon taille de base (guerre &gt; bataille)</span></div>
 <div id="attr">Frontières : Cliopatria (Seshat), <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank">CC BY 4.0</a>, modifié · Conflits : Wikidata, <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank">CC0</a> · Natural Earth · MapLibre</div>
 <div id="bar"><button id="prev" title="Reculer d'un an">⏮</button><button id="play">▶</button><button id="next" title="Avancer d'un an">⏭</button><span id="year"></span><span id="info"></span>
 <input id="t" type="range" min="-1210" max="2026" step="1" value="1350"></div>
@@ -40,6 +40,7 @@ const t0=performance.now();window.__e=[];map.on("error",e=>window.__e.push(Strin
 function filt(y){return["all",["<=",["get","f"],y],[">=",["get","t"],y]]}
 const KINDS={guerre:{label:"Guerre",pl:"guerres",color:"#b03a2e",stroke:"#5c1a12"},bataille:{label:"Bataille",pl:"batailles",color:"#d98e04",stroke:"#7a4f02"},frappe:{label:"Frappe a\u00e9rienne",pl:"frappes a\u00e9riennes",color:"#8e44ad",stroke:"#4a2360"},operation:{label:"Op\u00e9ration militaire",pl:"op\u00e9rations militaires",color:"#2980b9",stroke:"#1a4a6e"},conflit:{label:"Conflit arm\u00e9",pl:"conflits arm\u00e9s",color:"#16a085",stroke:"#0d5f4f"}};
 const KORDER=["guerre","bataille","frappe","operation","conflit"];
+function colFor(id){let h=0;for(let i=0;i<id.length;i++)h=(h*31+id.charCodeAt(i))>>>0;const hue=Math.round((h*137.508)%360);const lig=h%3===0?42:(h%3===1?55:64);return"hsl("+hue+",62%,"+lig+"%)"}
 function kfilt(y,k){return["all",["<=",["get","s"],y],[">=",["get","e"],y],["==",["get","k"],k]]}
 map.on("load",async()=>{
  map.addSource("land",{type:"geojson",data:"data/land.geojson"});
@@ -48,8 +49,7 @@ map.on("load",async()=>{
  map.addLayer({id:"fill",type:"fill",source:"clio",filter:filt(+slider.value),paint:{"fill-color":"#d9d2c0","fill-opacity":.38}});
  map.addLayer({id:"line",type:"line",source:"clio",filter:filt(+slider.value),paint:{"line-color":"#8a8577","line-width":.6,"line-opacity":.55}});
  map.addSource("conflits",{type:"geojson",data:"data/conflits.geojson?v=20261206c"});
- for(const k of KORDER){
-  map.addLayer({id:"fill-"+k,type:"fill",source:"clio",filter:["all",filt(+slider.value),["in",["get","n"],["literal",[]]]],paint:{"fill-color":KINDS[k].color,"fill-opacity":.45}});}
+ map.addLayer({id:"fill-war",type:"fill",source:"clio",filter:filt(+slider.value),paint:{"fill-color":"rgba(0,0,0,0)","fill-opacity":.5}});
  for(const k of KORDER){
   map.addLayer({id:"c-"+k,type:"circle",source:"conflits",filter:kfilt(+slider.value,k),paint:{"circle-color":KINDS[k].color,"circle-radius":["get","r"],"circle-opacity":.65,"circle-stroke-width":.8,"circle-stroke-color":KINDS[k].stroke}});}
  let GX=null,CLIO={};
@@ -59,12 +59,12 @@ map.on("load",async()=>{
   for(const k of KORDER)map.setFilter("c-"+k,kfilt(y,k));
   const fs=map.querySourceFeatures("conflits",{filter:["all",["<=",["get","s"],y],[">=",["get","e"],y]]});
   const cnt={};for(const f of fs){const k=f.properties.k;cnt[k]=(cnt[k]||0)+1}
-  const sets={};for(const k of KORDER)sets[k]=new Set();
-  if(GX){for(const x of GX){if(x.start<=y&&x.end>=y){const ns=CLIO[x.id];if(ns&&sets[x.kind]){for(const n of ns)sets[x.kind].add(n)}}}
-   for(let i=1;i<KORDER.length;i++)for(let j=0;j<i;j++)for(const n of sets[KORDER[j]])sets[KORDER[i]].delete(n);
-   for(const k of KORDER)map.setFilter("fill-"+k,["all",filt(y),["in",["get","n"],["literal",[...sets[k]]]]]);}
+  let ncountries=0;
+  if(GX){const win={};for(const x of GX){if(x.start<=y&&x.end>=y){const ns=CLIO[x.id];if(!ns)continue;const pr=KORDER.indexOf(x.kind);for(const n of ns){const cur=win[n];if(!cur||pr<cur.pr||(pr===cur.pr&&(x.start<cur.st||(x.start===cur.st&&x.id<cur.id))))win[n]={pr,st:x.start,id:x.id}}}}
+   const expr=["match",["get","n"]];for(const n in win){expr.push(n,colFor(win[n].id))}expr.push("rgba(0,0,0,0)");
+   map.setPaintProperty("fill-war","fill-color",expr);ncountries=Object.keys(win).length;}
   const parts=[];for(const k of KORDER){const n=cnt[k]||0;if(n)parts.push(n+" "+(n>1?KINDS[k].pl:KINDS[k].label.toLowerCase()))}
-  if(GX&&sets.guerre.size)parts.push(sets.guerre.size+(sets.guerre.size>1?" pays en guerre":" pays en guerre"));
+  if(GX&&ncountries)parts.push(ncountries+" pays color\u00e9s");
   info.textContent=parts.join(" · ");};
  slider.addEventListener("input",upd);upd();
  map.once("idle",()=>{document.title+=" | chargé en "+Math.round(performance.now()-t0)+" ms";window.__loaded=Math.round(performance.now()-t0);upd();});
