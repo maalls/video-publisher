@@ -43,7 +43,7 @@ const KORDER=["guerre","bataille","frappe","operation","conflit"];
 function colFor(id){let h=0;for(let i=0;i<id.length;i++)h=(h*31+id.charCodeAt(i))>>>0;const hue=Math.round((h*137.508)%360);const lig=h%3===0?42:(h%3===1?55:64);return"hsl("+hue+",62%,"+lig+"%)"}
 function kfilt(y,k){return["all",["<=",["get","s"],y],[">=",["get","e"],y],["==",["get","k"],k]]}
 map.on("load",async()=>{
- map.addSource("land",{type:"geojson",data:"data/land.geojson"});
+ map.addSource("land",{type:"geojson",data:"data/land.geojson?v=20261206d"});
  map.addLayer({id:"land",type:"fill",source:"land",paint:{"fill-color":"#f1ede1"}});
  map.addSource("clio",{type:"geojson",data:"data/cliopatria_simplifie.geojson?v=20261206b"});
  map.addLayer({id:"fill",type:"fill",source:"clio",filter:filt(+slider.value),paint:{"fill-color":"#d9d2c0","fill-opacity":.38}});
