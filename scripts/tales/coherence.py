@@ -13,6 +13,7 @@ Regles (conte a repliques "menace / reponse / passage") :
  R9 la musique est celle prevue pour la culture du conte (music_by_culture.json)
  R8 le nombre de phrases de la narration egale celui des plans (phrases couvertes sans trou)
  R10 les prompts image/motion ne contiennent aucun mot a risque (metaphore prise au pied de la lettre ; liste risky_words.json, derogation allow_risky)
+16: R11 une scene sur un nuage dit l altitude litteralement ("high in the sky" / "far below"), sinon le modele la pose au sol
 """
 import json, re, sys
 from pathlib import Path
