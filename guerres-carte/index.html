@@ -76,7 +76,6 @@ map.on("load",async()=>{
   el.addEventListener("pointermove",e=>{if(!on)return;const w=innerWidth-el.offsetWidth,hh=innerHeight-el.offsetHeight;el.style.left=Math.min(Math.max(0,ox+e.clientX-sx),w)+"px";el.style.top=Math.min(Math.max(0,oy+e.clientY-sy),hh)+"px"});
   const end=()=>{on=false;el.style.cursor="grab"};el.addEventListener("pointerup",end);el.addEventListener("pointercancel",end)}
  let timer=null;document.getElementById("play").onclick=function(){const b=this;if(timer){clearInterval(timer);timer=null;b.textContent="▶";return}if(+slider.value>=2024){slider.value=-1210;slider.dispatchEvent(new Event("input"))}b.textContent="⏸";timer=setInterval(()=>{slider.value=Math.min(2024,+slider.value+10);slider.dispatchEvent(new Event("input"));if(+slider.value>=2024){clearInterval(timer);timer=null;b.textContent="▶"}},240)};
- // pulsation douce des guerres actives
- let ph=0;setInterval(()=>{try{if(!timer){map.setPaintProperty("guerres","circle-radius",["get","r"]);return}ph+=0.35;const m=1+0.18*Math.sin(ph);map.setPaintProperty("guerres","circle-radius",["*",["get","r"],m])}catch(e){}},260);
+ // taille fixe : pas de pulsation
 });
 </script></body></html>
