@@ -13,12 +13,13 @@ html,body{margin:0;height:100%;font:14px system-ui,sans-serif;background:#cfe3ee
 #attr{position:absolute;right:6px;bottom:90px;background:rgba(255,255,255,.85);padding:2px 6px;font-size:11px;border-radius:3px;max-width:70%}
 #leg{position:absolute;left:8px;bottom:96px;background:rgba(255,255,255,.85);padding:6px 10px;font-size:12px;border-radius:4px;line-height:1.6}
 .sw{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.sq{display:inline-block;width:10px;height:10px;margin-right:6px;opacity:.55}
 #big{position:absolute;left:16px;top:8px;z-index:2;color:#fff;font-weight:800;font-size:84px;line-height:1;letter-spacing:-1px;white-space:nowrap;cursor:grab;touch-action:none;user-select:none;-webkit-text-stroke:2px #1d2733;paint-order:stroke fill;text-shadow:0 2px 6px #0006}#big small{font-size:.32em;font-weight:700;margin-left:.15em;letter-spacing:0}
 .sg{display:inline-block;width:.6em;text-align:center}.sg.off{visibility:hidden}#big,#year{font-variant-numeric:tabular-nums}
 </style></head><body>
 <div id="map"></div>
 <div id="big"></div>
-<div id="leg"><span class="sw" style="background:#b03a2e"></span>Guerre<br><span class="sw" style="background:#d98e04"></span>Bataille</div>
+<div id="leg"><span class="sw" style="background:#b03a2e"></span>Guerre<br><span class="sw" style="background:#d98e04"></span>Bataille<br><span class="sq" style="background:#b03a2e"></span>Pays en guerre<br><span class="sq" style="background:#d98e04"></span>Pays avec bataille</div>
 <div id="attr">Frontières : Cliopatria (Seshat), <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank">CC BY 4.0</a>, modifié · Conflits : Wikidata, <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank">CC0</a> · Natural Earth · MapLibre</div>
 <div id="bar"><button id="play">▶</button><span id="year"></span><span id="info"></span>
 <input id="t" type="range" min="-3400" max="2024" step="1" value="1350"></div>
@@ -46,14 +47,23 @@ map.on("load",async()=>{
  map.addLayer({id:"fill",type:"fill",source:"clio",filter:filt(+slider.value),paint:{"fill-color":"#d9d2c0","fill-opacity":.38}});
  map.addLayer({id:"line",type:"line",source:"clio",filter:filt(+slider.value),paint:{"line-color":"#8a8577","line-width":.6,"line-opacity":.55}});
  map.addSource("conflits",{type:"geojson",data:"data/conflits.geojson"});
+ map.addLayer({id:"fill-bataille",type:"fill",source:"clio",filter:["all",filt(+slider.value),["in",["get","n"],["literal",[]]]],paint:{"fill-color":"#d98e04","fill-opacity":.45}});
+ map.addLayer({id:"fill-guerre",type:"fill",source:"clio",filter:["all",filt(+slider.value),["in",["get","n"],["literal",[]]]],paint:{"fill-color":"#b03a2e","fill-opacity":.45}});
  map.addLayer({id:"batailles",type:"circle",source:"conflits",filter:bfilt(+slider.value),paint:{"circle-color":"#d98e04","circle-radius":["get","r"],"circle-opacity":.6,"circle-stroke-width":.7,"circle-stroke-color":"#7a4f02"}});
  map.addLayer({id:"guerres",type:"circle",source:"conflits",filter:wfilt(+slider.value),paint:{"circle-color":"#b03a2e","circle-radius":["*",["get","r"],1],"circle-opacity":.7,"circle-stroke-width":1,"circle-stroke-color":"#5c1a12"}});
+ let GX=null,CLIO={};
+ Promise.all([fetch("data/guerres.json").then(r=>r.json()).catch(()=>[]),fetch("data/guerres_clio.json").then(r=>r.json()).catch(()=>({}))]).then(([g,c])=>{GX=g;CLIO=c;upd()});
  let upd=()=>{const y=+slider.value;yl.innerHTML=sg(y);bigEl.innerHTML=sg(y);
   map.setFilter("fill",filt(y));map.setFilter("line",filt(y));
   map.setFilter("guerres",wfilt(y));map.setFilter("batailles",bfilt(y));
   const fs=map.querySourceFeatures("conflits",{filter:["all",["<=",["get","s"],y],[">=",["get","e"],y]]});
   let g=0,b=0;for(const f of fs){if(f.properties.k==="guerre")g++;else b++}
-  info.textContent=g+(g>1?" guerres":" guerre")+" · "+b+(b>1?" batailles":" bataille");};
+  let wg=new Set(),wb=new Set();
+  if(GX){for(const x of GX){if(x.start<=y&&x.end>=y){const ns=CLIO[x.id];if(ns){if(x.kind==="guerre"){for(const n of ns)wg.add(n)}else{for(const n of ns)wb.add(n)}}}}
+   for(const n of wg)wb.delete(n);
+   map.setFilter("fill-guerre",["all",filt(y),["in",["get","n"],["literal",[...wg]]]]);
+   map.setFilter("fill-bataille",["all",filt(y),["in",["get","n"],["literal",[...wb]]]]);}
+  info.textContent=g+(g>1?" guerres":" guerre")+" · "+b+(b>1?" batailles":" bataille")+(GX&&wg.size?" · "+wg.size+(wg.size>1?" pays en guerre":" pays en guerre"):"");};
  slider.addEventListener("input",upd);upd();
  map.once("idle",()=>{document.title+=" | chargé en "+Math.round(performance.now()-t0)+" ms";window.__loaded=Math.round(performance.now()-t0);upd();});
  const pop=new maplibregl.Popup({closeButton:false});
