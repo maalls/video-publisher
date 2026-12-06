@@ -12,6 +12,7 @@ Regles (conte a repliques "menace / reponse / passage") :
  R7 la fin contient une morale (mot "moralit" ou "morale") sur au moins 2 phrases, sans formule type "pif paf pouf"; la derniere phrase EST la morale (pas de "et voila", pas de "mon conte est fini")
  R9 la musique est celle prevue pour la culture du conte (music_by_culture.json)
  R8 le nombre de phrases de la narration egale celui des plans (phrases couvertes sans trou)
+ R10 les prompts image/motion ne contiennent aucun mot a risque (metaphore prise au pied de la lettre ; liste risky_words.json, derogation allow_risky)
 """
 import json, re, sys
 from pathlib import Path
@@ -100,6 +101,21 @@ def check(c, prod_dir='.'):
         last = b
     if last != len(sents):
         err.append('R8 les plans couvrent %d phrases, la narration %d' % (last, len(sents)))
+    # R10 prompts litteraux : aucun mot a risque (le modele prend les metaphores au pied de la lettre)
+    try:
+        risky = json.load(open(Path(__file__).parent / 'risky_words.json'))['words']
+    except FileNotFoundError:
+        risky = ['parachute']
+    for p in plans:
+        allow = [w.lower() for w in p.get('allow_risky', [])]
+        for field in ('image', 'motion'):
+            txt = (p.get(field) or '').lower()
+            for w in risky:
+                wl = w.lower()
+                if wl in allow:
+                    continue
+                if re.search(r'\b%s\b' % re.escape(wl), txt):
+                    err.append("R10 plan %s: mot a risque '%s' dans le prompt %s (decrire seulement ce qu'on doit voir, litteralement; allow_risky pour deroger)" % (p['name'], w, field))
     return sents, err
 
 

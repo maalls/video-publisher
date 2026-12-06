@@ -81,3 +81,8 @@ Non testé de bout en bout : montage ffmpeg générique et publication réelle. 
 - Apres chaque clip, le lanceur mesure le mouvement (YDIF moyen, ffmpeg signalstats) et l ecrit dans `motion-report.json`. Minimum 0,5 par plan, 1,0 pour les 3 premiers plans. Sous le seuil: le clip est refait UNE fois (graine differente, mouvement renforce, +~3 min 14). Si c est encore insuffisant, le plan reste signale dans le rapport pour decision humaine.
 - Premier plan prioritaire: generer 3 candidats d image (`--redo p01` par candidat) et choisir a l oeil avant de lancer les animations; verifier aussi le premier clip a l oeil.
 - Limite honnete: plus de mouvement augmente le risque de deformations (Wan 2.2 5B, 5 s, 24 i/s). On obtient du mouvement, pas de l action large.
+
+## Prompts litteraux, aucune metaphore (06/12, regle de Malo)
+
+- Les prompts image/motion decrivent SEULEMENT ce qu'on doit voir, litteralement. Aucun mot ambigu ou metaphorique repris de la narration : le modele le dessine au pied de la lettre (ex. "queue comme un parachute" dans le texte -> un vrai parachute harnache a l'image si "parachute" reste dans le prompt).
+- Controle automatique : `coherence.py` R10 bloque `check` et `run` si un prompt contient un mot de `scripts/tales/risky_words.json`. Ajouter un mot a la liste quand un nouveau cas apparait. Derogation si l'objet doit vraiment apparaitre : `"allow_risky": ["mot"]` dans le plan.
