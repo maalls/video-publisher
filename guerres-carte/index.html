@@ -55,7 +55,7 @@ map.on("load",async()=>{
  let GX=null,CLIO={};
  Promise.all([fetch("data/guerres.json?v=20261206c").then(r=>r.json()).catch(()=>[]),fetch("data/guerres_clio.json?v=20261206c").then(r=>r.json()).catch(()=>({}))]).then(([g,c])=>{GX=g;CLIO=c;upd()});
  let upd=()=>{const y=+slider.value;yl.innerHTML=sg(y);bigEl.innerHTML=sg(y);
-  map.setFilter("fill",filt(y));map.setFilter("line",filt(y));
+  map.setFilter("fill",filt(y));map.setFilter("line",filt(y));map.setFilter("fill-war",filt(y));
   for(const k of KORDER)map.setFilter("c-"+k,kfilt(y,k));
   const fs=map.querySourceFeatures("conflits",{filter:["all",["<=",["get","s"],y],[">=",["get","e"],y]]});
   const cnt={};for(const f of fs){const k=f.properties.k;cnt[k]=(cnt[k]||0)+1}
