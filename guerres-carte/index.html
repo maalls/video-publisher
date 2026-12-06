@@ -62,7 +62,7 @@ map.on("load",async()=>{
   const sets={};for(const k of KORDER)sets[k]=new Set();
   if(GX){for(const x of GX){if(x.start<=y&&x.end>=y){const ns=CLIO[x.id];if(ns&&sets[x.kind]){for(const n of ns)sets[x.kind].add(n)}}}
    for(let i=1;i<KORDER.length;i++)for(let j=0;j<i;j++)for(const n of sets[KORDER[j]])sets[KORDER[i]].delete(n);
-   for(const k of KORDER)map.setFilter("fill-"+k,["all",filt(y),["in",["get","n"],["literal",[...sets[k]]]]]]);}
+   for(const k of KORDER)map.setFilter("fill-"+k,["all",filt(y),["in",["get","n"],["literal",[...sets[k]]]]]);}
   const parts=[];for(const k of KORDER){const n=cnt[k]||0;if(n)parts.push(n+" "+(n>1?KINDS[k].pl:KINDS[k].label.toLowerCase()))}
   if(GX&&sets.guerre.size)parts.push(sets.guerre.size+(sets.guerre.size>1?" pays en guerre":" pays en guerre"));
   info.textContent=parts.join(" · ");};
