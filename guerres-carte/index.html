@@ -43,7 +43,7 @@ function bfilt(y){return["all",["<=",["get","s"],y],[">=",["get","e"],y],["==",[
 map.on("load",async()=>{
  map.addSource("land",{type:"geojson",data:"data/land.geojson"});
  map.addLayer({id:"land",type:"fill",source:"land",paint:{"fill-color":"#f1ede1"}});
- map.addSource("clio",{type:"geojson",data:"data/cliopatria_simplifie.geojson"});
+ map.addSource("clio",{type:"geojson",data:"data/cliopatria_simplifie.geojson?v=20261206b"});
  map.addLayer({id:"fill",type:"fill",source:"clio",filter:filt(+slider.value),paint:{"fill-color":"#d9d2c0","fill-opacity":.38}});
  map.addLayer({id:"line",type:"line",source:"clio",filter:filt(+slider.value),paint:{"line-color":"#8a8577","line-width":.6,"line-opacity":.55}});
  map.addSource("conflits",{type:"geojson",data:"data/conflits.geojson"});
