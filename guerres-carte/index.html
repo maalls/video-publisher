@@ -22,7 +22,7 @@ html,body{margin:0;height:100%;font:14px system-ui,sans-serif;background:#cfe3ee
 <div id="leg"><span class="sw" style="background:#b03a2e"></span>Guerre<br><span class="sw" style="background:#d98e04"></span>Bataille<br><span class="sq" style="background:#b03a2e"></span>Pays en guerre<br><span class="sq" style="background:#d98e04"></span>Pays avec bataille</div>
 <div id="attr">Frontières : Cliopatria (Seshat), <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank">CC BY 4.0</a>, modifié · Conflits : Wikidata, <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank">CC0</a> · Natural Earth · MapLibre</div>
 <div id="bar"><button id="play">▶</button><span id="year"></span><span id="info"></span>
-<input id="t" type="range" min="1200" max="2024" step="1" value="1350"></div>
+<input id="t" type="range" min="-1200" max="2024" step="1" value="1350"></div>
 <script type="module">
 import * as maplibregl from "./lib/maplibre-gl.mjs";
 const q=new URLSearchParams(location.search);
@@ -75,7 +75,7 @@ map.on("load",async()=>{
   el.addEventListener("pointerdown",e=>{on=true;sx=e.clientX;sy=e.clientY;const r=el.getBoundingClientRect();ox=r.left;oy=r.top;el.setPointerCapture(e.pointerId);el.style.cursor="grabbing"});
   el.addEventListener("pointermove",e=>{if(!on)return;const w=innerWidth-el.offsetWidth,hh=innerHeight-el.offsetHeight;el.style.left=Math.min(Math.max(0,ox+e.clientX-sx),w)+"px";el.style.top=Math.min(Math.max(0,oy+e.clientY-sy),hh)+"px"});
   const end=()=>{on=false;el.style.cursor="grab"};el.addEventListener("pointerup",end);el.addEventListener("pointercancel",end)}
- let timer=null;document.getElementById("play").onclick=function(){const b=this;if(timer){clearInterval(timer);timer=null;b.textContent="▶";return}if(+slider.value>=2024){slider.value=1200;slider.dispatchEvent(new Event("input"))}b.textContent="⏸";timer=setInterval(()=>{slider.value=Math.min(2024,+slider.value+10);slider.dispatchEvent(new Event("input"));if(+slider.value>=2024){clearInterval(timer);timer=null;b.textContent="▶"}},240)};
+ let timer=null;document.getElementById("play").onclick=function(){const b=this;if(timer){clearInterval(timer);timer=null;b.textContent="▶";return}if(+slider.value>=2024){slider.value=-1200;slider.dispatchEvent(new Event("input"))}b.textContent="⏸";timer=setInterval(()=>{slider.value=Math.min(2024,+slider.value+10);slider.dispatchEvent(new Event("input"));if(+slider.value>=2024){clearInterval(timer);timer=null;b.textContent="▶"}},240)};
  // pulsation douce des guerres actives
  let ph=0;setInterval(()=>{ph+=0.35;const m=1+0.18*Math.sin(ph);try{map.setPaintProperty("guerres","circle-radius",["*",["get","r"],m])}catch(e){}},260);
 });
