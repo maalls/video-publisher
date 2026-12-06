@@ -2,7 +2,7 @@ import json, math
 d = json.load(open('/home/instinct/video-publisher/guerres-carte/data/guerres.json'))
 feats = []
 for x in d:
-    base = 5.0 if x['kind']=='guerre' else 2.6
+    base = {'guerre':5.0,'conflit':4.0,'operation':3.2,'bataille':2.6,'frappe':2.2}.get(x['kind'],2.6)
     if x['deaths']: r = min(16.0, base + 1.8*math.log10(max(x['deaths'],1)))
     else: r = base
     feats.append({'type':'Feature','geometry':{'type':'Point','coordinates':[x['lon'],x['lat']]},
