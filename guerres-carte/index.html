@@ -51,7 +51,7 @@ map.on("load",async()=>{
  map.addSource("conflits",{type:"geojson",data:"data/conflits.geojson?v=20261206c"});
  map.addLayer({id:"fill-war",type:"fill",source:"clio",filter:filt(+slider.value),paint:{"fill-color":"rgba(0,0,0,0)","fill-opacity":.5}});
  for(const k of KORDER){
-  map.addLayer({id:"c-"+k,type:"circle",source:"conflits",filter:kfilt(+slider.value,k),paint:{"circle-color":KINDS[k].color,"circle-radius":["get","r"],"circle-opacity":.65,"circle-stroke-width":.8,"circle-stroke-color":KINDS[k].stroke}});}
+  map.addLayer({id:"c-"+k,type:"circle",source:"conflits",filter:kfilt(+slider.value,k),paint:{"circle-color":KINDS[k].color,"circle-radius":["+",1.2,["*",["-",["get","r"],2.2],0.18]],"circle-opacity":.55,"circle-stroke-width":.5,"circle-stroke-color":KINDS[k].stroke}});}
  let GX=null,CLIO={};
  Promise.all([fetch("data/guerres.json?v=20261206c").then(r=>r.json()).catch(()=>[]),fetch("data/guerres_clio.json?v=20261206c").then(r=>r.json()).catch(()=>({}))]).then(([g,c])=>{GX=g;CLIO=c;upd()});
  let upd=()=>{const y=+slider.value;yl.innerHTML=sg(y);bigEl.innerHTML=sg(y);
