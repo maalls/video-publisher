@@ -95,10 +95,12 @@ def check(c, prod_dir='.'):
     except FileNotFoundError:
         pass
     last = 0
+    prev_same_seg = False
     for p in plans:
         a, b = p['phrases']
-        if a != last + 1:
+        if a != last + 1 and not (prev_same_seg and a == b == last):
             err.append('R8 plan %s: phrases %s ne suivent pas' % (p['name'], p['phrases']))
+        prev_same_seg = a == b
         last = b
     if last != len(sents):
         err.append('R8 les plans couvrent %d phrases, la narration %d' % (last, len(sents)))

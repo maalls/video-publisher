@@ -71,6 +71,7 @@ def validate(c, prod):
     keys = {r['key'] for r in c['references']}
     names = set()
     last = 0
+    prev_same_seg = False
     sentences = sum(len([x for x in __import__('re').split(r'(?<=[.!?…]) ', s) if x.strip()]) for s in segs)
     for i, p in enumerate(c['plans'], 1):
         for k in ('name', 'ref', 'image', 'motion', 'phrases'):
@@ -82,8 +83,10 @@ def validate(c, prod):
         if p.get('ref') not in keys:
             err.append('plan %s: reference inconnue %s' % (p.get('name'), p.get('ref')))
         ph = p.get('phrases') or [0, 0]
-        if ph[0] != last + 1 or ph[1] < ph[0]:
+        split_same = prev_same_seg and ph[0] == ph[1] == last
+        if (ph[0] != last + 1 and not split_same) or ph[1] < ph[0]:
             err.append('plan %s: phrases %s ne suivent pas le plan precedent (attendu debut %d)' % (p.get('name'), ph, last + 1))
+        prev_same_seg = ph[0] == ph[1]
         last = ph[1]
         if ph[1] - ph[0] + 1 > MAX_PLAN_SENTENCES and not c.get('allow_long_plans'):
             err.append('plan %s: %d phrases (maximum %d, plans courts et animations legeres; allow_long_plans pour deroger)' % (p.get('name'), ph[1] - ph[0] + 1, MAX_PLAN_SENTENCES))
