@@ -48,7 +48,7 @@ map.on("load",async()=>{
  map.addSource("clio",{type:"geojson",data:"data/cliopatria_simplifie.geojson?v=20261206b"});
  map.addLayer({id:"fill",type:"fill",source:"clio",filter:filt(+slider.value),paint:{"fill-color":"#c8e6c9","fill-opacity":.6}});
  map.addLayer({id:"line",type:"line",source:"clio",filter:filt(+slider.value),paint:{"line-color":"#8a8577","line-width":.6,"line-opacity":.55}});
- map.addSource("conflits",{type:"geojson",data:"data/conflits.geojson?v=20261206c"});
+ map.addSource("conflits",{type:"geojson",data:"data/conflits.geojson?v=20261207a"});
  map.addLayer({id:"fill-war",type:"fill",source:"clio",filter:filt(+slider.value),paint:{"fill-color":"rgba(0,0,0,0)","fill-opacity":.5}});
  for(const k of KORDER){
   map.addLayer({id:"c-"+k,type:"circle",source:"conflits",filter:kfilt(+slider.value,k),paint:{"circle-color":KINDS[k].color,"circle-radius":["+",1.2,["*",["-",["get","r"],2.2],0.18]],"circle-opacity":.55,"circle-stroke-width":.5,"circle-stroke-color":KINDS[k].stroke}});}
