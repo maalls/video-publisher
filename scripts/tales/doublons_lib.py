@@ -15,7 +15,8 @@ from pathlib import Path
 STOP = {'conte', 'legende', 'domaine', 'public', 'tradition', 'orale', 'siecle', 'traduction',
         'traduit', 'version', 'histoire', 'edite', 'compilee', 'par', 'des', 'les', 'une',
         'avec', 'dans', 'pour', 'sur', 'fin', 'xive', 'xve', 'xvie',
-        'https', 'http', 'www', 'com', 'org', 'net', 'consultable', 'ligne'}
+        'https', 'http', 'www', 'com', 'org', 'net', 'consultable', 'ligne',
+        'recueilli', 'populaire', 'asbj', 'rnsen', 'asbjrnsen', 'norvegien', 'norvege'}
 GENERIC_REFS = {'roi', 'reine', 'prince', 'princesse', 'esprit', 'grandmere', 'grandpere', 'enfant',
                 'fille', 'fils', 'garcon', 'vieillard', 'marchand', 'paysan', 'chasseur', 'pecheur',
                 'sultan', 'calife', 'derviche', 'mere', 'pere', 'femme', 'epoux', 'berger', 'meunier'}
