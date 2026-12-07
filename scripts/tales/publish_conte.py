@@ -26,6 +26,20 @@ TALES = REPO / 'var' / 'project' / 'tales'
 PARIS = ZoneInfo('Europe/Paris')
 YT_CHANNEL = 'UC4WiTuKuhFMPmHETWVclfww'
 PORT = 8791
+
+def free_port():
+    import socket as _s
+    port = PORT
+    while True:
+        so = _s.socket()
+        try:
+            so.bind(("127.0.0.1", port))
+            so.close()
+            return port
+        except OSError:
+            so.close()
+            port += 1
+
 SERVER = TALES / 'productions' / 'conte02-cheval' / 'publication' / 'temporary-two-media-server.py'
 
 
@@ -138,8 +152,9 @@ def main():
         host.mkdir(parents=True)
         for src, name in ((reel, 'reel-%s.mp4' % rnd), (cover, 'cover-%s.jpg' % rnd)):
             (host / name).write_bytes(src.read_bytes())
-        srv = subprocess.Popen([sys.executable, str(SERVER), str(host)], stdout=open(pubdir / 'server.log', 'w'), stderr=subprocess.STDOUT, start_new_session=True)
-        tun = subprocess.Popen(['/usr/bin/cloudflared', 'tunnel', '--config', '/dev/null', '--url', 'http://127.0.0.1:%d' % PORT, '--protocol', 'http2', '--no-autoupdate'],
+        port = free_port()
+        srv = subprocess.Popen([sys.executable, str(SERVER), str(host), str(port)], stdout=open(pubdir / 'server.log', 'w'), stderr=subprocess.STDOUT, start_new_session=True)
+        tun = subprocess.Popen(['/usr/bin/cloudflared', 'tunnel', '--config', '/dev/null', '--url', 'http://127.0.0.1:%d' % port, '--protocol', 'http2', '--no-autoupdate'],
                                stdout=open(pubdir / 'tunnel.log', 'w'), stderr=subprocess.STDOUT, start_new_session=True)
         state.update(host=str(host), pids_to_stop=[srv.pid, tun.pid])
         (pubdir / 'publish-state.json').write_text(json.dumps(state, indent=1))
