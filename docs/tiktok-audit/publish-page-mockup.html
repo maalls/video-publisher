@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Post to TikTok - Shiro Kuro Studio</title>
+<style>
+  :root { color-scheme: dark; }
+  body { font-family: system-ui, sans-serif; background:#14171c; color:#e8eaed; margin:0; display:flex; justify-content:center; padding:32px 16px; }
+  main { width:100%; max-width:560px; }
+  h1 { font-size:20px; margin:0 0 4px; }
+  .sub { color:#9aa4b2; font-size:13px; margin-bottom:24px; }
+  section { background:#1c212b; border:1px solid #2a3242; border-radius:10px; padding:16px; margin-bottom:16px; }
+  section h2 { font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:#9aa4b2; margin:0 0 12px; }
+  .creator { display:flex; align-items:center; gap:12px; }
+  .creator img { width:44px; height:44px; border-radius:50%; background:#2a3242; }
+  .creator .nick { font-weight:600; }
+  .creator .handle { color:#9aa4b2; font-size:13px; }
+  .warn { background:#3a2a1c; border:1px solid #6b4a2a; color:#f0c890; border-radius:8px; padding:10px 12px; font-size:13px; margin-top:12px; display:none; }
+  textarea { width:100%; min-height:88px; background:#14171c; color:#e8eaed; border:1px solid #2a3242; border-radius:8px; padding:10px; font:inherit; resize:vertical; box-sizing:border-box; }
+  .count { text-align:right; font-size:12px; color:#9aa4b2; margin-top:4px; }
+  label.opt { display:flex; gap:10px; align-items:flex-start; padding:8px 0; cursor:pointer; }
+  label.opt input { margin-top:3px; }
+  .opt .t { font-weight:600; font-size:14px; }
+  .opt .d { color:#9aa4b2; font-size:12px; }
+  .err { color:#ff9a9a; font-size:13px; margin-top:8px; display:none; }
+  button.post { width:100%; padding:14px; border:0; border-radius:10px; background:#fe2c55; color:#fff; font-size:16px; font-weight:700; cursor:pointer; }
+  button.post:disabled { background:#3a4150; color:#8a93a2; cursor:not-allowed; }
+  .fine { font-size:12px; color:#9aa4b2; margin-top:10px; line-height:1.5; }
+  #brandsub { margin-left:26px; display:none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Post to TikTok</h1>
+  <div class="sub">Shiro Kuro Studio - publishing a finished video to the connected TikTok account.</div>
+
+  <!-- 1) Creator info: nickname always shown, fetched live from creator_info -->
+  <section>
+    <h2>Posting as</h2>
+    <div class="creator">
+      <img id="avatar" alt="">
+      <div><div class="nick" id="nick">...</div><div class="handle" id="handle"></div></div>
+    </div>
+    <div class="warn" id="capped">This account cannot post right now (creator_info limit). Please try again later.</div>
+  </section>
+
+  <!-- 2) Video under post: duration checked against max_video_post_duration_sec -->
+  <section>
+    <h2>Video</h2>
+    <div id="vfile">conte26-soleil-lune-coree-master-v4.mp4</div>
+    <div class="fine"><span id="vdur"></span> - max allowed for this account: <span id="vmax"></span></div>
+    <div class="err" id="durerr">This video is longer than the maximum duration allowed for this account.</div>
+  </section>
+
+  <!-- 3) Title entered by the user -->
+  <section>
+    <h2>Title</h2>
+    <textarea id="title" maxlength="2200" placeholder="Describe your video..."></textarea>
+    <div class="count"><span id="tcount">0</span>/2200</div>
+  </section>
+
+  <!-- 4) Privacy: manual choice, NO default value; options from privacy_level_options -->
+  <section>
+    <h2>Who can watch this video <span style="color:#fe2c55">*</span></h2>
+    <div id="privacy"></div>
+    <div class="err" id="priverr">Please choose who can watch this video.</div>
+  </section>
+
+  <!-- 5) Interaction ability -->
+  <section>
+    <h2>Allow users to</h2>
+    <label class="opt"><input type="checkbox" id="okComment"><span><span class="t">Comment</span></span></label>
+    <label class="opt"><input type="checkbox" id="okDuet"><span><span class="t">Duet</span></span></label>
+    <label class="opt"><input type="checkbox" id="okStitch"><span><span class="t">Stitch</span></span></label>
+  </section>
+
+  <!-- 6) Commercial content disclosure -->
+  <section>
+    <h2>Content disclosure</h2>
+    <label class="opt"><input type="checkbox" id="isCommercial"><span><span class="t">This is promotional content</span><br><span class="d">Disclose video content without turning on the Branded content setting.</span></span></label>
+    <div id="brandsub">
+      <label class="opt"><input type="checkbox" id="brandOwn"><span><span class="t">Your brand</span><br><span class="d">You are promoting yourself or your own business.</span></span></label>
+      <label class="opt"><input type="checkbox" id="brandOther"><span><span class="t">Branded content</span><br><span class="d">You are promoting another brand. The video will be labeled as Branded content and set to public.</span></span></label>
+    </div>
+    <label class="opt"><input type="checkbox" id="isAigc"><span><span class="t">Label as AI-generated</span><br><span class="d">This video was created with AI tools.</span></span></label>
+  </section>
+
+  <button class="post" id="post" disabled>Post</button>
+  <div class="fine">By posting, you confirm the video complies with TikTok's Terms of Service and Community Guidelines. Unaudited: content posted before the app's audit is complete stays visible to the account owner only (SELF_ONLY).</div>
+</main>
+<script>
+/* Mock mode (?mock=1): local data, no network. Live mode: GET /api/tiktok/creator-info
+   then POST /api/tiktok/direct-post with the assembled payload. */
+const MOCK = new URLSearchParams(location.search).has('mock');
+const PRIVACY_LABELS = {
+  PUBLIC_TO_EVERYONE: ['Everyone', 'Visible to all TikTok users.'],
+  MUTUAL_FOLLOW_FRIENDS: ['Friends', 'Visible to followers you follow back.'],
+  FOLLOWER_OF_CREATOR: ['Followers', 'Visible to your followers only.'],
+  SELF_ONLY: ['Only me', 'Visible only to you.']
+};
+const mockInfo = { creator_nickname: 'Les 1001 Contes', creator_username: 'les.1001.contes',
+  creator_avatar: '', max_video_post_duration_sec: 600, can_post_now: true,
+  privacy_level_options: ['PUBLIC_TO_EVERYONE', 'MUTUAL_FOLLOW_FRIENDS', 'SELF_ONLY'] };
+const mockVideo = { name: 'conte26-soleil-lune-coree-master-v4.mp4', duration_sec: 176.8 };
+
+async function loadInfo() {
+  if (MOCK) return mockInfo;
+  const r = await fetch('/api/tiktok/creator-info');
+  if (!r.ok) throw new Error('creator_info failed');
+  return r.json();
+}
+function fmt(s) { const m = Math.round(s / 60 * 10) / 10; return m + ' min'; }
+
+loadInfo().then(info => {
+  document.getElementById('nick').textContent = info.creator_nickname;
+  document.getElementById('handle').textContent = '@' + info.creator_username;
+  if (info.creator_avatar) document.getElementById('avatar').src = info.creator_avatar;
+  document.getElementById('vfile').textContent = mockVideo.name;
+  document.getElementById('vdur').textContent = fmt(mockVideo.duration_sec);
+  document.getElementById('vmax').textContent = fmt(info.max_video_post_duration_sec);
+  window._max = info.max_video_post_duration_sec;
+  const tooLong = mockVideo.duration_sec > info.max_video_post_duration_sec;
+  if (tooLong) { document.getElementById('durerr').style.display = 'block'; document.getElementById('post').disabled = true; }
+  if (info.can_post_now === false) { document.getElementById('capped').style.display = 'block'; document.getElementById('post').style.display = 'none'; }
+  const box = document.getElementById('privacy');
+  info.privacy_level_options.forEach(v => {
+    const [t, d] = PRIVACY_LABELS[v] || [v, ''];
+    const l = document.createElement('label');
+    l.className = 'opt';
+    l.innerHTML = '<input type="radio" name="privacy" value="' + v + '"><span><span class="t">' + t + '</span><br><span class="d">' + d + '</span></span>';
+    box.appendChild(l);
+  });
+  box.addEventListener('change', refresh);
+});
+
+document.getElementById('title').addEventListener('input', e => {
+  document.getElementById('tcount').textContent = e.target.value.length;
+});
+document.getElementById('isCommercial').addEventListener('change', e => {
+  document.getElementById('brandsub').style.display = e.target.checked ? 'block' : 'none';
+});
+
+function chosen() { const r = document.querySelector('input[name=privacy]:checked'); return r ? r.value : null; }
+function refresh() {
+  const ok = !!chosen() && mockVideo.duration_sec <= (window._max || Infinity);
+  document.getElementById('post').disabled = !ok;
+}
+
+document.getElementById('post').addEventListener('click', async () => {
+  if (!chosen()) { document.getElementById('priverr').style.display = 'block'; return; }
+  const payload = {
+    title: document.getElementById('title').value,
+    privacy_level: chosen(),
+    disable_comment: !document.getElementById('okComment').checked,
+    disable_duet: !document.getElementById('okDuet').checked,
+    disable_stitch: !document.getElementById('okStitch').checked,
+    is_aigc: document.getElementById('isAigc').checked,
+    brand_content_toggle: document.getElementById('isCommercial').checked && document.getElementById('brandOther').checked,
+    brand_organic_toggle: document.getElementById('isCommercial').checked && document.getElementById('brandOwn').checked
+  };
+  if (payload.brand_content_toggle) payload.privacy_level = 'PUBLIC_TO_EVERYONE';
+  if (MOCK) { alert('MOCK - payload that would be sent:\n\n' + JSON.stringify(payload, null, 2)); return; }
+  const r = await fetch('/api/tiktok/direct-post', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+  alert(r.ok ? 'Posted. Check the TikTok account.' : 'Post failed: ' + (await r.text()));
+});
+</script>
+</body>
+</html>
