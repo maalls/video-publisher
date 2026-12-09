@@ -282,3 +282,47 @@ def retry_empty_journal(token, old_journal, video):
     with os.fdopen(fd, "w", encoding="utf-8") as stream:
         stream.write(str(journal))
     return journal
+
+
+def upload_direct(video, token, journal, *, title, privacy_level, explicit_consent=False,
+                  is_aigc=True, persist_receipt=None):
+    """Publication directe (post/publish/video/init/), description incluse dans post_info.title.
+
+    privacy_level: SELF_ONLY, MUTUAL_FOLLOW_FRIENDS ou PUBLIC_TO_EVERYONE
+    (les options offertes au compte se verifient avec creator_info/query).
+    Meme journal anti-doublon et meme transfert que upload_inbox.
+    """
+    video, journal = Path(video), Path(journal)
+    if not explicit_consent:
+        raise ValueError("Consentement à cette vidéo et ce compte requis")
+    if privacy_level not in {"SELF_ONLY", "MUTUAL_FOLLOW_FRIENDS", "PUBLIC_TO_EVERYONE"}:
+        raise ValueError("privacy_level invalide : " + privacy_level)
+    if not title or len(title) > 2200:
+        raise ValueError("title requis, 2200 caractères maximum")
+    size = video.stat().st_size
+    if video.suffix.lower() != ".mp4" or not 0 < size <= 64_000_000:
+        raise ValueError("Prototype limité aux fichiers MP4 de 64 Mo maximum")
+    journal.parent.mkdir(parents=True, exist_ok=True)
+    receipt = {"status": "started", "open_id": token["open_id"], "sha256": file_digest(video),
+               "mode": "direct", "privacy_level": privacy_level}
+    fd = os.open(journal, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as stream:
+        json.dump(receipt, stream)
+    if persist_receipt:
+        persist_receipt(receipt)
+    data = post_json("post/publish/video/init/", token["access_token"], {
+        "post_info": {"title": title, "privacy_level": privacy_level,
+                      "disable_duet": False, "disable_comment": False, "disable_stitch": False,
+                      "is_aigc": is_aigc},
+        "source_info": {"source": "FILE_UPLOAD", "video_size": size,
+                        "chunk_size": size, "total_chunk_count": 1}})
+    receipt.update(status="initialized", publish_id=data["publish_id"], transfer_attempted=False)
+    private_json(journal, receipt)
+    if persist_receipt:
+        persist_receipt(receipt)
+    # Signed upload URL is a credential. Never put it in state/artifacts/logs.
+    private_json(pending_path(journal), {
+        "upload_url": data["upload_url"], "expires_at": time.time() + 3540,
+        "open_id": token["open_id"], "sha256": receipt["sha256"],
+        "publish_id": receipt["publish_id"]})
+    return transfer_pending(video, token, journal, persist_receipt=persist_receipt)
