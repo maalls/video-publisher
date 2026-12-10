@@ -26,6 +26,12 @@ COMFY_OUT = Path(os.environ.get('COMFY_OUTPUT', '/home/malo/ComfyUI/output'))
 WHISPER_PY = os.environ.get('WHISPER_PY', '/home/instinct/whisper-venv/bin/python')
 ENDCARD = HERE.parents[1] / 'var' / 'project' / 'tales' / 'endcard'
 TEMPLATE = HERE / 'templates' / 'wan22_i2v.workflow.json'
+
+H3_FRAMES = 124  # 5,17 s a 24 im/s ; contrainte MiniMax H3 : frames = 5 mod 17
+H3_LOCK = (' The scene, the lighting and the colors stay exactly the same from the first frame to the last. '
+           'The drawing style never changes. The characters keep the same faces and the same clothes. '
+           'The background and the objects stay in place. The time of day never changes.')
+
 NEG = ('photorealistic, 3D, sudden camera movement, extra limbs, deformed face, extra legs, duplicate characters, '
        'human child, morphing, text, captions, oversaturated colors, jerky motion, fast motion, large movement, throwing, pulling')
 KEEP = (' Camera still. Preserve the exact reference composition and style. No new characters, nobody else enters the frame.'
@@ -200,6 +206,35 @@ def image_workflow(text, seed, prefix, reffile=None, size=(704, 832)):
     return w
 
 
+def h3_anim_workflow(motion, seed, remote_image, prefix, frames=H3_FRAMES, width=704, height=832):
+    """Workflow MiniMax H3 i2v (fl2va int8 + LoRA turbo 6 pas, 24 im/s, last_frame = meme image = ancre anti-derive)."""
+    return {
+        '1': {'class_type': 'VAELoader', 'inputs': {'vae_name': 'minimax_h3_video_vae_int8_convrot.safetensors'}},
+        '2': {'class_type': 'VAELoader', 'inputs': {'vae_name': 'minimax_h3_audio_vae_fp32.safetensors'}},
+        '3': {'class_type': 'CLIPLoader', 'inputs': {'clip_name': 'qwen3vl_32b_minimax_h3_int8_convrot.safetensors', 'type': 'minimax', 'device': 'default'}},
+        '4': {'class_type': 'UNETLoader', 'inputs': {'unet_name': 'minimax_h3_fl2va_pruned_int8_convrot.safetensors', 'weight_dtype': 'default'}},
+        '5': {'class_type': 'LoraLoaderModelOnly', 'inputs': {'model': ['4', 0], 'lora_name': 'minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16.safetensors', 'strength_model': 1.0}},
+        '6': {'class_type': 'PrimitiveBoolean', 'inputs': {'value': False}},
+        '7': {'class_type': 'ComfySwitchNode', 'inputs': {'switch': ['6', 0], 'on_false': ['5', 0], 'on_true': ['4', 0]}},
+        '8': {'class_type': 'PrimitiveInt', 'inputs': {'value': 20}},
+        '9': {'class_type': 'PrimitiveInt', 'inputs': {'value': 6}},
+        '10': {'class_type': 'ComfySwitchNode', 'inputs': {'switch': ['6', 0], 'on_false': ['9', 0], 'on_true': ['8', 0]}},
+        '11': {'class_type': 'RandomNoise', 'inputs': {'noise_seed': seed}},
+        '12': {'class_type': 'KSamplerSelect', 'inputs': {'sampler_name': 'res_multistep'}},
+        '13': {'class_type': 'BasicScheduler', 'inputs': {'model': ['7', 0], 'scheduler': 'simple', 'steps': ['10', 0], 'denoise': 1.0}},
+        '14': {'class_type': 'MiniMaxH3ImageToVideo', 'inputs': {'clip': ['3', 0], 'vae': ['1', 0], 'prompt': motion,
+               'width': width, 'height': height, 'length': frames, 'first_frame': ['22', 0], 'last_frame': ['23', 0]}},
+        '16': {'class_type': 'BasicGuider', 'inputs': {'model': ['7', 0], 'conditioning': ['14', 0]}},
+        '17': {'class_type': 'SamplerCustomAdvanced', 'inputs': {'noise': ['11', 0], 'guider': ['16', 0], 'sampler': ['12', 0], 'sigmas': ['13', 0], 'latent_image': ['14', 1]}},
+        '18': {'class_type': 'VAEDecode', 'inputs': {'samples': ['17', 0], 'vae': ['1', 0]}},
+        '19': {'class_type': 'VAEDecodeAudio', 'inputs': {'samples': ['17', 0], 'vae': ['2', 0]}},
+        '20': {'class_type': 'CreateVideo', 'inputs': {'images': ['18', 0], 'fps': 24.0, 'audio': ['19', 0]}},
+        '21': {'class_type': 'SaveVideo', 'inputs': {'video': ['20', 0], 'filename_prefix': prefix, 'format': 'auto', 'codec': 'auto'}},
+        '22': {'class_type': 'LoadImage', 'inputs': {'image': remote_image}},
+        '23': {'class_type': 'LoadImage', 'inputs': {'image': remote_image}},
+    }
+
+
 def anim_workflow(motion, seed, remote_image, prefix):
     w = copy.deepcopy(json.loads(TEMPLATE.read_text()))
     w['3']['inputs']['seed'] = seed
@@ -319,7 +354,7 @@ def stage_images(c, prod, st, dry):
 
 
 def image_file(c, img):
-    return COMFY_OUT / 'contes' / c['id'] / (img + '_00001_.png')
+    return COMFY_OUT / 'contes' / c.get('image_source_id', c['id']) / (img + '_00001_.png')
 
 
 def motion_min(i):
@@ -368,10 +403,11 @@ def clip_motion(path):
 
 
 def anim_clip_path(outputs):
-    im = (outputs.get('58') or {}).get('images') or []
-    if not im:
-        return None
-    return COMFY_OUT / im[0].get('subfolder', '') / im[0]['filename']
+    for node in (outputs or {}).values():
+        for m in (node.get('images') or []) + (node.get('videos') or []):
+            if m['filename'].endswith('.mp4'):
+                return COMFY_OUT / m.get('subfolder', '') / m['filename']
+    return None
 
 
 def drift_sheet(prod, an, clip):
@@ -399,6 +435,7 @@ def drift_sheet(prod, an, clip):
 
 
 def stage_animations(c, prod, st, dry):
+    engine = c.get('anim_engine', 'wan')
     prod = Path(prod)
     report_file = prod / 'motion-report.json'
     report = json.loads(report_file.read_text()) if report_file.exists() else {}
@@ -410,8 +447,13 @@ def stage_animations(c, prod, st, dry):
         while True:
             v = st['variants'].get('anim:' + p['name'], 0)
             an = p['name'] if v == 0 else '%s-v%d' % (p['name'], v)
-            wf = anim_workflow(anim_prompt(c, p, boost=v > 0), seed_for(c.get('anim_seed_base', 20260650), i, v), remote,
-                               'contes/%s/anim-%s' % (c['id'], an))
+            prompt = anim_prompt(c, p, boost=v > 0)
+            if engine == 'h3':
+                wf = h3_anim_workflow(prompt + H3_LOCK, seed_for(c.get('anim_seed_base', 20260650), i, v), remote,
+                                      'contes/%s/anim-%s' % (c['id'], an), frames=int(c.get('h3_frames', H3_FRAMES)))
+            else:
+                wf = anim_workflow(prompt, seed_for(c.get('anim_seed_base', 20260650), i, v), remote,
+                                   'contes/%s/anim-%s' % (c['id'], an))
             if dry:
                 (prod / 'dry-run').mkdir(exist_ok=True)
                 (prod / 'dry-run' / ('anim-' + an + '.workflow.json')).write_text(json.dumps(wf, indent=1))
@@ -420,7 +462,7 @@ def stage_animations(c, prod, st, dry):
             outs = timed('plan:anim-' + an, cc.run_one, prod / ('anim-' + an + '.receipt.json'), wf, 'anim-' + an, log=say)
             clip = anim_clip_path(outs)
             drift_sheet(prod, an, clip)
-            if motion_level(c, p) == 'calm':
+            if engine == 'h3' or motion_level(c, p) == 'calm':
                 break
             m = clip_motion(clip) if clip and clip.exists() else None
             if m is None:
