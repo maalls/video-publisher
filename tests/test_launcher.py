@@ -105,6 +105,22 @@ class LauncherTests(unittest.TestCase):
             (out / 'contes' / 'conte99-exemple').mkdir(parents=True, exist_ok=True)
             (out / 'contes' / 'conte99-exemple' / (p['name'] + '_00001_.png')).write_bytes(b'png')
         cmd = [sys.executable, str(ROOT / 'scripts/tales/launcher.py'), 'run', str(self.prod), '--only', 'references,images,animations']
+        # The fixture is a post-gate episode. Stills may render, but no animation may submit before approval.
+        r = subprocess.run(cmd, capture_output=True, text=True, env=env)
+        self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
+        self.assertIn('Feu vert explicite requis', r.stdout)
+        self.assertEqual(len(Fake.prompts), 2 + 3)
+        import stills_gate
+        manifest = self.prod / 'stills-review.json'
+        snapshot = stills_gate.snapshot(
+            self.prod, self.conte, launcher.plan_items(self.conte, launcher.load_state(self.prod)),
+            lambda c, img: out / 'contes' / c['id'] / (img + '_00001_.png'))
+        manifest.write_text(json.dumps(snapshot))
+        approval = [sys.executable, str(ROOT / 'scripts/feedback/review_stills.py'), str(self.prod),
+                    'approve', '--review-sha256', stills_gate.digest(manifest),
+                    '--evidence', 'Explicit approval of this fictional test review']
+        a = subprocess.run(approval, capture_output=True, text=True, env=env)
+        self.assertEqual(a.returncode, 0, a.stdout + a.stderr)
         r = subprocess.run(cmd, capture_output=True, text=True, env=env)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertEqual(len(Fake.prompts), 2 + 3 + 3)
@@ -113,6 +129,11 @@ class LauncherTests(unittest.TestCase):
         self.assertEqual(len(Fake.prompts), 8)  # reprise: aucun doublon
         rec = json.loads((self.prod / '01-ruelle.receipt.json').read_text())
         self.assertIn('seconds', rec)
+        (out / 'contes' / self.conte['id'] / (self.conte['plans'][0]['name'] + '_00001_.png')).write_bytes(b'replaced')
+        rejected = subprocess.run(cmd, capture_output=True, text=True, env=env)
+        self.assertEqual(rejected.returncode, 3, rejected.stdout + rejected.stderr)
+        self.assertIn('Images ou texte modifies', rejected.stdout)
+        self.assertEqual(len(Fake.prompts), 8)
 
     def test_redo_creates_new_variant(self):
         st = launcher.load_state(self.prod)
