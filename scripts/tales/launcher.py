@@ -434,7 +434,24 @@ def drift_sheet(prod, an, clip):
         say('controle derive impossible (%s)' % e)
 
 
+def stills_snapshot(c, prod, st):
+    import stills_gate
+    return stills_gate.snapshot(prod, c, plan_items(c, st), image_file)
+
+
+def require_stills_approval(c, prod, st):
+    import stills_gate
+    if not stills_gate.required(c):
+        return
+    try:
+        stills_gate.verify(prod, stills_snapshot(c, prod, st))
+    except (OSError, ValueError, KeyError) as e:
+        raise Stop('Feu vert explicite requis sur la revue des images clés et du texte: ' + str(e)) from None
+
+
 def stage_animations(c, prod, st, dry):
+    if not dry:
+        require_stills_approval(c, prod, st)
     engine = c.get('anim_engine', 'wan')
     prod = Path(prod)
     report_file = prod / 'motion-report.json'
@@ -489,6 +506,7 @@ def stage_soustitres(c, prod):
 
 
 def stage_montage(c, prod, st, version):
+    require_stills_approval(c, prod, st)
     import montage_generic as mg
     prod = Path(prod)
     segs = prod / 'segments'
