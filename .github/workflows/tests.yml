@@ -13,6 +13,5 @@ jobs:
       - run: pip install -e .
       - run: |
           echo "::add-matcher::.github/unittest-matcher.json"
-          command -v ffmpeg ffprobe || echo "ERROR: ffmpeg ou ffprobe absent du runner"
           python -m unittest discover -s tests -v 2>&1 | sed -n "1,400p"
           test ${PIPESTATUS[0]} -eq 0
