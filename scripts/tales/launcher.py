@@ -329,9 +329,23 @@ def stage_references(c, prod, st, dry):
             cc.upload(COMFY_OUT / m['subfolder'] / m['filename'], '%s-%s-reference.png' % (c['id'], key))
 
 
+def approved_image(prod, pid, img):
+    """Vrai si la revue des images cles lie ce plan a ce nom d'image resolu (variante courante)."""
+    review = prod / 'stills-review.json'
+    if not review.exists():
+        return False
+    for plan in json.loads(review.read_text()).get('plans', []):
+        if plan.get('id') == pid:
+            return plan.get('image') == img
+    return False
+
+
 def stage_images(c, prod, st, dry):
     prod = Path(prod)
+    import stills_gate
     for i, p, img, _ in plan_items(c, st):
+        if not dry and not (prod / (img + '.receipt.json')).exists() and stills_gate.required(c) and approved_image(prod, p['name'], img):
+            raise Stop('image liee a la revue approuvee sans recu de generation (%s) : reprise refusee pour ne pas la remplacer ; restaurer le recu ou obtenir une nouvelle revue.' % img)
         v = st['variants'].get('img:' + p['name'], 0)
         keys = p.get('refs')
         if keys is None:
@@ -634,7 +648,8 @@ def cmd_run(prod, version, dry, only, redo):
             say('[dry-run] etape %s sautee (aurait lieu en vrai)' % s)
             continue
         say('== etape %s ==' % s)
-        timer(prod, 'start', s + '-' + version)
+        if not dry:
+            timer(prod, 'start', s + '-' + version)
         try:
             if s == 'voix':
                 stage_voix(c, prod)
@@ -657,12 +672,14 @@ def cmd_run(prod, version, dry, only, redo):
                 master = master or prod / ('%s-master-%s.mp4' % (c['id'], version))
                 stage_validation(c, prod, master)
         except Stop as e:
-            timer(prod, 'end', s + '-' + version, 'arret: %s' % e)
+            if not dry:
+                timer(prod, 'end', s + '-' + version, 'arret: %s' % e)
             say('ARRET a l\'etape %s: %s' % (s, e))
             return 3
-        timer(prod, 'end', s + '-' + version)
-        st['stages'][s] = time.strftime('%Y-%m-%dT%H:%M:%S')
-        save_state(prod, st)
+        if not dry:
+            timer(prod, 'end', s + '-' + version)
+            st['stages'][s] = time.strftime('%Y-%m-%dT%H:%M:%S')
+            save_state(prod, st)
     if dry:
         say('[dry-run] workflows ecrits dans %s' % (prod / 'dry-run'))
     return 0
