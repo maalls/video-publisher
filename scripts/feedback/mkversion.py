@@ -9,6 +9,8 @@ ap.add_argument('--mode', choices=['postprod', 'preprod'], default='postprod'); 
 ap.add_argument('--log'); ap.add_argument('--parts'); ap.add_argument('--changed', default='')
 ap.add_argument('--notes', default=''); ap.add_argument('--refait', action='append', default=[])
 a = ap.parse_args()
+if a.video:
+    a.video = os.path.abspath(a.video)  # chemin absolu : le serveur de relecture resout depuis son propre dossier (sinon 404)
 c = json.load(open(a.prod + '/conte.json')); ev = json.load(open(a.prod + '/subtitle-events.json')); ev = ev if isinstance(ev, list) else ev['events']
 PRE = a.mode == 'preprod'
 if PRE: P = [0.0] * len(c['plans'])
