@@ -1,0 +1,13 @@
+{
+  "problemMatcher": [
+    {
+      "owner": "unittest",
+      "pattern": [
+        {
+          "regexp": "^(FAIL|ERROR): (\\S+).*",
+          "message": 0
+        }
+      ]
+    }
+  ]
+}
