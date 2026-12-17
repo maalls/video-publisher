@@ -73,6 +73,15 @@
    "note": "oud et percussions, age d'or islamique"
   },
   {
+   "culture": "Nasreddin, version anatolienne",
+   "keywords": [
+    "une anecdote de nasreddin racontée en turquie"
+   ],
+   "tracks": [
+    "turkish-baglama.wav"
+   ]
+  },
+  {
    "culture": "Arabe / Turc",
    "keywords": [
     "arabe",
@@ -423,6 +432,16 @@
    "license_url": "https://creativecommons.org/licenses/by/3.0/",
    "source_url": "https://commons.wikimedia.org/wiki/File:Allada_(ISRC_USUAN1500001).mp3",
    "verified": "2026-12-06 (API Commons extmetadata LicenseShortName = CC BY 3.0)"
+  },
+  {
+   "title": "turkish-baglama.wav",
+   "artist": "Xavier Serra (xserra)",
+   "credit_site": "Freesound",
+   "country": "Turquie",
+   "license": "CC BY 4.0",
+   "license_url": "https://creativecommons.org/licenses/by/4.0/",
+   "source_url": "https://freesound.org/people/xserra/sounds/115227/",
+   "verified": "Freesound, piste 115227 et licence ; aperçu exact conservé"
   }
  ]
 }

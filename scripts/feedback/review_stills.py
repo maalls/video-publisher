@@ -9,10 +9,14 @@ from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'tales'))
 import launcher
 import stills_gate
+import story_ending
 
 
 def prepare(prod, feedback, version):
     c=launcher.load(prod); st=launcher.load_state(prod)
+    issues=story_ending.problems(c)
+    if issues:
+        raise SystemExit(' '.join(issues))
     snap=launcher.stills_snapshot(c,prod,st)
     snap['version']=version
     root=feedback/c['id']
@@ -28,7 +32,7 @@ def prepare(prod, feedback, version):
             key=plan['id']; img=launcher.image_file(c,plan['image'])
             for filename,width in [(staging/'thumbs'/f'{key}.jpg',320),(staging/'images'/f'{key}-0.jpg',1024)]:
                 subprocess.run(['ffmpeg','-nostdin','-v','error','-i',str(img),'-frames:v','1','-vf',f'scale={width}:-1','-q:v','3',str(filename)],check=True)
-            rows.append(dict(id=key,start=0,end=0,etat='a_revalider',lignes=plan['text'],images=[dict(label='Image clé')]))
+            rows.append(dict(id=key,start=0,end=0,etat='a_revalider',lignes=plan['text'],images=[dict(label='Morale en voix off, sans texte à l’écran' if story_ending.is_moral(c['plans'][len(rows)]) else 'Image clé')]))
         current=launcher.stills_snapshot(c,prod,st)
         assert {k:v for k,v in snap.items() if k!='version'}==current
         (staging/'meta.json').write_text(json.dumps(dict(id=c['id'],titre=c['title'],mode='preprod',duree=0,video=None,notes='Images clés et texte à valider avant animation. Aucun plan n’a été animé.',plans=rows),ensure_ascii=False,indent=2))

@@ -58,7 +58,12 @@ def check(c, prod_dir='.'):
         empty = 'no animals, no people' in img
         if not empty:
             with_char += 1
-        if len(refs) == 1 and 'alone' in img and 'exactly one' not in img:
+        # 'Alone' is an explicit statement of a sole subject when the shot has
+        # exactly one declared reference and this production specifies one human per shot.
+        single_human_style = 'never more than one human' in c.get('style', '').lower()
+        explicit_single_ref = isinstance(p.get('refs'), list) and len(p['refs']) == 1
+        if (len(refs) == 1 and re.search(r'\balone\b', img) and 'exactly one' not in img
+                and not (explicit_single_ref and single_human_style)):
             err.append('R5 plan %s: "alone" sans "Exactly one"' % p['name'])
         m = re.search(r'exactly (one|two|three)', img)
         n = {'one': 1, 'two': 2, 'three': 3}.get(m.group(1)) if m else None
@@ -68,12 +73,13 @@ def check(c, prod_dir='.'):
         err.append('R6 plan 1 sans personnage (decor vide): l\'accroche doit avoir un personnage')
     if plans and with_char / len(plans) < 0.6:
         err.append('R6 seulement %d/%d plans avec personnage (minimum 60 %%)' % (with_char, len(plans)))
+    import story_ending
     tail = ' '.join(low[-6:])
-    if not re.search(r'moralit|morale', tail) or sum(1 for s in low[-6:] if re.search(r'moralit|morale|ensemble|mieux|vaut', s)) < 2:
+    if not story_ending.required(c) and (not re.search(r'moralit|morale', tail) or sum(1 for s in low[-6:] if re.search(r'moralit|morale|ensemble|mieux|vaut', s)) < 2):
         err.append('R7 la fin ne contient pas de morale sur au moins 2 phrases')
     if re.search(r'pif,? paf|paf,? pouf', ' '.join(low[-3:])):
         err.append('R7 formule de fin expediee (pif paf pouf)')
-    if re.search(r'et voil|mon conte est fini|c.est fini', low[-1]) or not re.search(r'moralit|morale|ensemble|mieux|vaut|malin|fort', low[-1]):
+    if re.search(r'et voil|mon conte est fini|c.est fini', low[-1]) or (not story_ending.required(c) and not re.search(r'moralit|morale|ensemble|mieux|vaut|malin|fort', low[-1])):
         err.append('R7 la derniere phrase doit etre la morale, sans formule "et voila" ni "mon conte est fini"')
     try:
         import music_catalog

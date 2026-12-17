@@ -43,6 +43,11 @@ def sentences_of(text):
     return parts
 
 
+def closing_quote(token):
+    """A standalone closing quote is a display token, not a spoken sentence."""
+    return bool(re.fullmatch(r'[»”›]+', token.strip()))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('production_dir')
@@ -63,7 +68,8 @@ def main():
         take = root / 'voix' / ('voix-%02d.wav' % si)
         assert take.exists(), take
         dur = duration(take)
-        sents = sentences_of(text)
+        tokens = sentences_of(text)
+        sents = [s for i, s in enumerate(tokens) if i == 0 or not closing_quote(s)]
         sils = silences(take, a.noise, a.min_silence)
         # leading/trailing silences only trim the take; they never split sentences
         lead = next((s for s in sils if s[0] < 0.05), None)
@@ -93,8 +99,16 @@ def main():
             prev = s_end
         bounds.append((prev, trail[0] if trail else dur))
         assert len(bounds) == len(sents), (take.name, bounds, sents)
-        for (span_s, span_e), sent in zip(bounds, sents):
+        measured = iter(bounds)
+        for i, sent in enumerate(tokens):
             n_done += 1
+            if i and closing_quote(sent):
+                previous = phrases[-1]
+                phrases.append(dict(file=previous['file'], segment=si, sentence=sent,
+                                    start=round(previous['start'] + previous['duration'], 6),
+                                    duration=0.0, punctuation_only=True))
+                continue
+            span_s, span_e = next(measured)
             out = out_dir / ('phrase-%02d.wav' % n_done)
             r = run(['ffmpeg', '-y', '-v', 'error', '-ss', '%.6f' % span_s, '-t', '%.6f' % (span_e - span_s),
                      '-i', str(take), '-c:a', 'pcm_s16le', str(out)])

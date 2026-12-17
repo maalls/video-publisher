@@ -78,7 +78,9 @@ def validate(c, prod):
     names = set()
     last = 0
     prev_same_seg = False
-    sentences = sum(len([x for x in __import__('re').split(r'(?<=[.!?…]) ', s) if x.strip()]) for s in segs)
+    from split_narration import sentences_of, closing_quote
+    units = [not (j and closing_quote(token)) for seg in segs for j, token in enumerate(sentences_of(seg))]
+    sentences = len(units)
     for i, p in enumerate(c['plans'], 1):
         for k in ('name', 'ref', 'image', 'motion', 'phrases'):
             if k not in p:
@@ -94,7 +96,7 @@ def validate(c, prod):
             err.append('plan %s: phrases %s ne suivent pas le plan precedent (attendu debut %d)' % (p.get('name'), ph, last + 1))
         prev_same_seg = ph[0] == ph[1]
         last = ph[1]
-        if ph[1] - ph[0] + 1 > MAX_PLAN_SENTENCES and not c.get('allow_long_plans'):
+        if sum(units[max(0, ph[0]-1):ph[1]]) > MAX_PLAN_SENTENCES and not c.get('allow_long_plans'):
             err.append('plan %s: %d phrases (maximum %d, plans courts et animations legeres; allow_long_plans pour deroger)' % (p.get('name'), ph[1] - ph[0] + 1, MAX_PLAN_SENTENCES))
     if last != sentences:
         err.append('les plans couvrent %d phrases, la narration en compte %d' % (last, sentences))
@@ -110,6 +112,9 @@ def validate(c, prod):
         for k in ('key', 'prompt', 'identity'):
             if k not in r:
                 err.append('reference %s: cle manquante %s' % (r.get('key'), k))
+    if not err:
+        import story_ending
+        err.extend(story_ending.problems(c))
     if not err and c.get('coherence', True):  # controle de coherence des dialogues, de l'accroche et de la fin (avant la voix)
         import coherence
         err += ['coherence: ' + e for e in coherence.check(c, prod)[1]]
@@ -309,6 +314,10 @@ def run_py(args, python=None):
 
 
 def stage_references(c, prod, st, dry):
+    import story_ending
+    ending_issues = story_ending.problems(c)
+    if ending_issues:
+        raise Stop(' '.join(ending_issues))
     prod = Path(prod)
     chosen_p = prod / 'references-chosen.json'
     chosen = json.loads(chosen_p.read_text()) if chosen_p.exists() else {}
@@ -330,6 +339,10 @@ def stage_references(c, prod, st, dry):
 
 
 def stage_images(c, prod, st, dry):
+    import story_ending
+    ending_issues = story_ending.problems(c)
+    if ending_issues:
+        raise Stop(' '.join(ending_issues))
     prod = Path(prod)
     for i, p, img, _ in plan_items(c, st):
         v = st['variants'].get('img:' + p['name'], 0)
@@ -452,6 +465,7 @@ def require_stills_approval(c, prod, st):
 def stage_animations(c, prod, st, dry):
     if not dry:
         require_stills_approval(c, prod, st)
+    import story_ending
     engine = c.get('anim_engine', 'wan')
     prod = Path(prod)
     report_file = prod / 'motion-report.json'
@@ -460,6 +474,8 @@ def stage_animations(c, prod, st, dry):
     for i, p, img, an in plan_items(c, st):
         if only and p["name"] not in only:
             continue
+        if story_ending.is_moral(p):
+            continue  # the approved illustration goes directly to montage
         remote = '%s-%s.png' % (c['id'], img)
         while True:
             v = st['variants'].get('anim:' + p['name'], 0)
@@ -513,7 +529,11 @@ def stage_montage(c, prod, st, version):
     if segs.exists() and list(segs.glob('seg-*.mp4')):
         segs.rename(prod / ('segments-avant-%s' % time.strftime('%Y%m%d-%H%M%S')))
     mg.narration(prod, len(c['narration']['segments']))
-    master, wa = timed('script:montage_generic.py', mg.picture, prod, c, [an for _, _, _, an in plan_items(c, st)], version, COMFY_OUT, ENDCARD)
+    import story_ending
+    items = list(plan_items(c, st))
+    still = next((image_file(c, img) for _, p, img, _ in items if story_ending.is_moral(p)), None)
+    master, wa = timed('script:montage_generic.py', mg.picture, prod, c, [an for _, _, _, an in items],
+                       version, COMFY_OUT, ENDCARD, still)
     return master
 
 

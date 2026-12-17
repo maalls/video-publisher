@@ -98,6 +98,8 @@ def voice_clips(root, assets, track_id, total):
     if ph.exists():
         clips = []
         for j, p in enumerate(json.loads(ph.read_text())):
+            if p.get('punctuation_only'):
+                continue
             clips.append({'id': 'c_ph%02d' % j, 'track_id': track_id, 'type': 'audio',
                           'asset_id': assets[p['file'].split('/')[-1]], 'start': p['start'],
                           'duration': p['duration'], 'in_point': 0.0, 'volume': 1.0})
@@ -111,6 +113,11 @@ def build(args):
     root = Path(args.production_dir)
     durs = seg_durations(root)
     assert durs, 'no segments/seg-NN.mp4 - run the montage first'
+    from story_ending import required, problems, before_moral
+    conte_path = root / 'conte.json'
+    conte = json.loads(conte_path.read_text()) if conte_path.exists() else {}
+    if required(conte) and (problems(conte) or len(durs) != len(conte['plans'])):
+        raise ValueError('Monter tous les plans, y compris la morale, avant de créer le projet.')
     total = sum(durs) - 0.5 * (len(durs) - 1)
     proj = api(args.api, 'POST', '/projects', body={'name': args.name})
     pid = proj['id']
@@ -118,11 +125,15 @@ def build(args):
     files = [root / 'segments' / ('seg-%02d.mp4' % (i + 1)) for i in range(len(durs))]
     ph = root / 'voix' / 'phrases.json'
     if ph.exists():
-        files += [root / p['file'] for p in json.loads(ph.read_text())]
+        files += [root / p['file'] for p in json.loads(ph.read_text()) if not p.get('punctuation_only')]
     else:
         files.append(root / 'voix' / '..' / 'narration-complete.wav')
         files[-1] = root / 'narration-complete.wav'
-    music = next((root / 'musique').glob('*.mp3'))
+    manifest = root / 'conte.json'
+    selected = json.loads(manifest.read_text()).get('music', {}).get('file') if manifest.exists() else None
+    music = root / selected if selected else next((root / 'musique').glob('*.mp3'))
+    if not music.is_file() or not music.resolve().is_relative_to((root / 'musique').resolve()):
+        raise ValueError('Fichier de musique sélectionné introuvable dans le dossier musique du conte.')
     files.append(music)
     assets = {f.name: upload(args.api, pid, f) for f in files}
     print('uploaded', len(assets), 'assets')
@@ -140,7 +151,8 @@ def build(args):
         pos += d - (0.5 if i < len(durs) - 1 else 0.0)
 
     events = json.loads((root / 'subtitle-events.json').read_text())
-    # subtitle-events.json comes from align_subtitles.py (word-level timings): use as is
+    if required(conte):
+        events = before_moral(events, clips[-1]['start'])
     for j, e in enumerate(events):
         clips.append({'id': 'c_sub%02d' % j, 'track_id': 'TRACK_TEXT', 'type': 'text',
                       'start': round(e['start'], 6), 'duration': round(e['end'] - e['start'], 6),
@@ -190,6 +202,21 @@ def update_voice(args):
           'from', new[0]['start'], 'to', round(new[-1]['start'] + new[-1]['duration'], 3))
 
 
+def filter_project_subtitles(root, sequence, events):
+    from story_ending import required, problems, before_moral
+    path = root / 'conte.json'
+    conte = json.loads(path.read_text()) if path.exists() else {}
+    if not required(conte):
+        return events
+    if problems(conte):
+        raise ValueError('Corriger la structure de fin avant de changer les sous-titres.')
+    identifier = 'c_seg%02d' % len(conte['plans'])
+    still = next((c for c in sequence['clips'] if c['id'] == identifier), None)
+    if still is None:
+        raise ValueError('Le plan de morale manque dans le montage.')
+    return before_moral(events, still['start'])
+
+
 def update_subs(args):
     """Re-time the subtitle text clips of an existing project onto the real
     sentence spans (voix/phrases.json). Only text clips are touched."""
@@ -204,9 +231,10 @@ def update_subs(args):
     proj = api(args.api, 'GET', '/projects/%s' % args.project)
     seq = proj['sequences'][0]
     subs = sorted([c for c in seq['clips'] if c['type'] == 'text'], key=lambda c: c['start'])
+    real = filter_project_subtitles(root, seq, real)
     assert len(subs) == len(real), (len(subs), len(real))
     for c, e in zip(subs, real):
-        assert c['text']['content'] == e['text'], (c['text']['content'], e['text'])
+        assert c['text']['content'].replace('\n', ' ') == e['text'], (c['text']['content'], e['text'])
         c['start'], c['duration'] = e['start'], round(e['end'] - e['start'], 6)
     api(args.api, 'PUT', '/projects/%s' % args.project, body=proj)
     print('SUBTITLES RETIMED:', len(real), 'clips on real sentence timings')
@@ -246,6 +274,7 @@ def rebuild_subs(args):
     proj = api(args.api, 'GET', '/projects/%s' % args.project)
     seq = proj['sequences'][0]
     subs = sorted([c for c in seq['clips'] if c['type'] == 'text'], key=lambda c: c['start'])
+    events = filter_project_subtitles(root, seq, events)
     if subs:
         template = subs[0]
         style, transform, track_id = template['text'], template['transform'], template['track_id']
@@ -265,8 +294,7 @@ def rebuild_subs(args):
                     'transform': dict(transform), 'keyframes': {}})
     seq['clips'] = [c for c in seq['clips'] if c['type'] != 'text'] + new
     api(args.api, 'PUT', '/projects/%s' % args.project, body=proj)
-    print('SUBTITLES REBUILT:', len(new), 'clips on word-level timings,',
-          new[0]['start'], '->', round(new[-1]['start'] + new[-1]['duration'], 3))
+    print('SUBTITLES REBUILT:', len(new), 'clips on word-level timings')
 
 
 def main():

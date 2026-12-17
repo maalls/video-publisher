@@ -56,8 +56,11 @@ def lines_of(g):
     return lines
 
 
-def make_ass(root):
+def make_ass(root, moral_start=None):
     ev = json.loads((root / 'subtitle-events.json').read_text())
+    if moral_start is not None:
+        from story_ending import before_moral
+        ev = before_moral(ev, moral_start)
     out = ['Dialogue: 0,%s,%s,Default,,0,0,0,,%s' % (ts(e['start']), ts(e['end']), '\\N'.join(lines_of(e['text'])))
            for e in ev]
     (root / 'sous-titres.ass').write_text(STYLE_ASS + '\n'.join(out) + '\n')
@@ -83,7 +86,19 @@ def narration(root, n_segments):
     return duration(root / 'narration-complete.wav')
 
 
-def picture(root, conte, anim_items, version, comfy_out, endcard_dir):
+def static_clip(image, seconds, dest):
+    # Round to CFR frames; regeneration prevents reusing a stale animated segment.
+    ff(['-loop', '1', '-framerate', str(FPS), '-i', image,
+        '-vf', 'scale=704:832,setsar=1,format=yuv420p', '-frames:v', round(seconds * FPS),
+        '-an', '-c:v', 'libx264', '-crf', '18', dest])
+
+
+def picture(root, conte, anim_items, version, comfy_out, endcard_dir, moral_still=None):
+    import story_ending
+    if story_ending.required(conte):
+        issues = story_ending.problems(conte)
+        if issues or not moral_still or not Path(moral_still).is_file():
+            raise ValueError('Fin du conte non prête : ' + (' '.join(issues) or 'illustration finale manquante'))
     cid = conte['id']
     n_seg = len(conte['narration']['segments'])
     wavs = [root / 'voix' / ('voix-%02d.wav' % i) for i in range(1, n_seg + 1)]
@@ -102,20 +117,26 @@ def picture(root, conte, anim_items, version, comfy_out, endcard_dir):
     edges = [INTRO] + bnd + [voice_end]
     parts = [edges[i + 1] - edges[i] for i in range(n)]
     print('parts', [round(x, 2) for x in parts], flush=True)
-    make_ass(root)
+    if moral_still:
+        report = story_ending.pacing(conte, edges, ph, total)
+        (root / 'story-pacing.json').write_text(json.dumps(report, ensure_ascii=False, indent=2))
+    make_ass(root, bnd[-1] - .25 if moral_still else None)
     segs = root / 'segments'
     segs.mkdir(exist_ok=True)
     for i, item in enumerate(anim_items):
-        clip = clip_path(root, comfy_out, item)
         tail = INTRO if i == 0 else OUTRO if i == n - 1 else 0
         target = parts[i] + (.25 if i in (0, n - 1) else .5) + tail
+        dest = segs / ('seg-%02d.mp4' % (i + 1))
+        if i == n - 1 and moral_still is not None:
+            static_clip(moral_still, target, dest)
+            continue
+        clip = clip_path(root, comfy_out, item)
         moving = target - tail
         vf = 'setpts=%.8f*PTS,minterpolate=fps=24:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1' % (
             moving / (duration(clip) - 1 / FPS))
         if i == 0:
             vf += ',tpad=start_mode=clone:start_duration=1'
         vf += ',tpad=stop_mode=clone:stop_duration=2,trim=duration=%.8f,setpts=PTS-STARTPTS' % target
-        dest = segs / ('seg-%02d.mp4' % (i + 1))
         if not dest.exists():
             ff(['-i', clip, '-vf', vf, '-r', '24', '-fps_mode', 'cfr', '-t', target, '-an', '-c:v', 'libx264',
                 '-crf', '18', '-pix_fmt', 'yuv420p', dest])
