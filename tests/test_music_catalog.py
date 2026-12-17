@@ -20,7 +20,14 @@ class MusicCatalogTests(unittest.TestCase):
         self.assertTrue(data['catalog'])
         for t in data['catalog']:
             self.assertEqual(mc.problems(t['title'], data), [], t['title'])
-            self.assertTrue(t['source_url'].startswith(('https://commons.wikimedia.org/wiki/File:', 'https://archive.org/details/')), t['title'])
+            if t['title'] == 'turkish-baglama.wav':
+                self.assertEqual(t['source_url'], 'https://freesound.org/people/xserra/sounds/115227/')
+                self.assertEqual(t['artist'], 'Xavier Serra (xserra)')
+                self.assertEqual(t['country'], 'Turquie')
+                self.assertEqual(t['license'], 'CC BY 4.0')
+                self.assertEqual(t['license_url'], 'https://creativecommons.org/licenses/by/4.0/')
+            else:
+                self.assertTrue(t['source_url'].startswith(('https://commons.wikimedia.org/wiki/File:', 'https://archive.org/details/')), t['title'])
 
     def test_every_rule_track_is_in_catalog(self):
         data = mc.load()

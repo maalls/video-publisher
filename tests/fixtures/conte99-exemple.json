@@ -18,7 +18,8 @@
   "segments": [
    "Choisit-on de croire ce qui nous console ? Dans une ruelle ensoleillée, vivait Djeha.",
    "Il emprunta une grande marmite à son voisin.",
-   "Il la rapporta avec une petite marmite dedans, le pot a eu un petit, dit-il, et mieux vaut en sourire. Moralité : on croit volontiers ce qui nous console."
+   "Il la rapporta avec une petite marmite dedans, le pot a eu un petit, dit-il, et mieux vaut en sourire.",
+   "Moralité : on croit volontiers ce qui nous console."
   ]
  },
  "subtitles": {
@@ -65,10 +66,19 @@
    "ref": "duo",
    "image": "Djeha proudly presents the big pot with a tiny pot inside; the neighbor stares, wide-eyed.",
    "motion": "Djeha holds out the pot, the neighbor blinks and leans closer.",
-   "phrases": [
-    4,
-    5
-   ]
+   "phrases": [4, 4],
+   "story_role": "resolution"
+  },
+  {
+   "name": "04-morale",
+   "ref": "djeha",
+   "refs": [],
+   "image": "An empty sunlit alley with two copper pots, no animals, no people, no text.",
+   "motion": "Static illustration with a spoken moral and no text.",
+   "phrases": [5, 5],
+   "story_role": "moral",
+   "render": "still",
+   "on_screen_text": false
   }
  ],
  "publication": {

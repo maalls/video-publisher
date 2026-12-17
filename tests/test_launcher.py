@@ -67,6 +67,10 @@ class LauncherTests(unittest.TestCase):
         c = json.loads(json.dumps(self.conte))
         c['plans'].pop()
         self.assertIn('couvrent', ' '.join(launcher.validate(c, self.prod)))
+        # Structural negative: full phrase coverage is still not a moral.
+        c = json.loads(json.dumps(self.conte))
+        c['plans'][-1].pop('story_role')
+        self.assertIn('morale', ' '.join(launcher.validate(c, self.prod)))
 
     def test_dry_run_builds_workflows_without_comfy(self):
         env = dict(os.environ, COMFY_API='http://127.0.0.1:9')  # injoignable: un appel ferait echouer
@@ -75,6 +79,8 @@ class LauncherTests(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         files = sorted(p.name for p in (self.prod / 'dry-run').iterdir())
         self.assertEqual(len([f for f in files if f.startswith('anim-')]), 3)
+        self.assertIn('04-morale.workflow.json', files)
+        self.assertNotIn('anim-04-morale.workflow.json', files)
         self.assertEqual(len([f for f in files if f.startswith('ref-')]), 2)
         wf = json.loads((self.prod / 'dry-run' / '01-ruelle.workflow.json').read_text())
         self.assertIn('Djeha', wf['6']['inputs']['prompt'])
@@ -109,7 +115,7 @@ class LauncherTests(unittest.TestCase):
         r = subprocess.run(cmd, capture_output=True, text=True, env=env)
         self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
         self.assertIn('Feu vert explicite requis', r.stdout)
-        self.assertEqual(len(Fake.prompts), 2 + 3)
+        self.assertEqual(len(Fake.prompts), 2 + 4)
         import stills_gate
         manifest = self.prod / 'stills-review.json'
         snapshot = stills_gate.snapshot(
@@ -123,17 +129,17 @@ class LauncherTests(unittest.TestCase):
         self.assertEqual(a.returncode, 0, a.stdout + a.stderr)
         r = subprocess.run(cmd, capture_output=True, text=True, env=env)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertEqual(len(Fake.prompts), 2 + 3 + 3)
+        self.assertEqual(len(Fake.prompts), 2 + 4 + 3)
         r2 = subprocess.run(cmd, capture_output=True, text=True, env=env)
         self.assertEqual(r2.returncode, 0, r2.stdout + r2.stderr)
-        self.assertEqual(len(Fake.prompts), 8)  # reprise: aucun doublon
+        self.assertEqual(len(Fake.prompts), 9)  # reprise: aucun doublon
         rec = json.loads((self.prod / '01-ruelle.receipt.json').read_text())
         self.assertIn('seconds', rec)
         (out / 'contes' / self.conte['id'] / (self.conte['plans'][0]['name'] + '_00001_.png')).write_bytes(b'replaced')
         rejected = subprocess.run(cmd, capture_output=True, text=True, env=env)
         self.assertEqual(rejected.returncode, 3, rejected.stdout + rejected.stderr)
         self.assertIn('Images ou texte modifies', rejected.stdout)
-        self.assertEqual(len(Fake.prompts), 8)
+        self.assertEqual(len(Fake.prompts), 9)
 
     def test_redo_creates_new_variant(self):
         st = launcher.load_state(self.prod)
